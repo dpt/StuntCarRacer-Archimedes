@@ -1,0 +1,56 @@
+# Stunt Car Racer for the Acorn Archimedes
+
+A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, translated from the disassembly in the sibling `stuntcarracer` repo. Target: 8 MHz ARM2, RISC OS 3.1, 2 MB.
+
+**No game data is included.** You need your own PAL disk image.
+
+## Status
+
+- Toolchain and hardware spike: working on an emulated A3000.
+- Data extraction: works with the original PAL disk. The Quartex route is tested only with a synthetic disk.
+- 68000 reference: runs the original game on the Mac, including all eight tracks and a league race.
+- Game code: maths and random numbers translated and matched with the original. Everything else is still to do.
+
+## The reference
+
+The port is checked against the original program, which runs under the Musashi 68000 emulator. Put these in `data/`, which git ignores:
+
+- `StuntCarRacer.slave`, from the Framerate Unleashed 1.1 PAL release. It contains the assembled game.
+- `game.decrypted`, made with `tools/extract.py DISK data/game.decrypted`. The release's `Disk.1` works.
+
+Then:
+
+    ref/build.sh
+    build/dis data/StuntCarRacer.slave > build/dis.txt
+    git -C ../stuntcarracer show aac267a:StuntCarRacer.s > build/StuntCarRacer-1.1.s
+    python3 ref/symbols.py build/StuntCarRacer-1.1.s build/dis.txt > build/symbols.txt
+    test/run.sh
+
+`symbols.py` matches every source instruction with the slave, so it also proves that the two agree. Commit `aac267a` is version 1.1; later source adds Enhanced Graphics.
+
+`build/ref` plays a script of joystick and key presses and saves screenshots or memory. `ref/scenarios.py` writes ten such scripts. `ref/layout.txt` lists every data block and how the program used it in those runs; "unused" means only that these runs did not reach it.
+
+## Building
+
+`tools/build-toolchain.sh WORKDIR` builds an ARMv2 GCC into `~/src/armv2-gcc`. Then run `make`.
+
+We use GCC 8.5 because later releases dropped ARMv2. The program links no C library: `riscos/` holds the start-up code, SWI calls and division.
+
+## The spike
+
+`build/Spike,ff8` shows a moving bar in MODE 9 with two screen banks. Z and X steer, Escape quits. It saves its measurements as `SpikeOut`. `SpikeAuto` stops after 250 frames.
+
+Results on Arculator (A3000, ARM2, RISC OS 3.10, 2 MB):
+
+- 250 frames in 4.99 seconds, so a steady 50 Hz while redrawing the whole screen
+- about 6.8 ms to fill one 320x256 screen from C
+- Z, X and Escape all detected
+
+## Tools
+
+- `tools/extract.py`: decrypts the game program from a disk image. `--selftest` checks it.
+- `tools/arculator-script.patch`: adds scripted key presses to Arculator. It applies on top of StuntRacer2000's `arculator-dump.patch`.
+- `tools/arcscript.py`: writes those scripts.
+- `tools/layout.py`: makes `ref/layout.txt` from recorded runs.
+- `tools/sheet.py`: joins screenshots into one image.
+- `tools/screen.py`: turns dumped screen memory into a PNG.

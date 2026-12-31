@@ -1,0 +1,893 @@
+00000    148 start                                    unused
+00094      4 lbW00D190                                unused
+00098    162 lbB00D194                                unused
+0013a     32 palette                                  r8 r16 w8 w16
+0015a    636 sourcePalette                            r8 w16 (32 bytes)
+003d6    128 keyboardState                            r8 w8
+00456    256 serialReceiveBuffer                      unused
+00556   1106 serialTransmitBuffer                     unused
+009a8    428 ciaBTimerBSet                            r8 w8 (1 bytes)
+00b54      1 serialBufferIndex                        unused
+00b55      1 lbB000B55                                unused
+00b56      1 serialWriteIndex                         r8
+00b57      1 serialReadIndex                          r8
+00b58      2 lbB000B58                                unused
+00b5a    246 lbW000B5A                                unused
+00c50     16 audioChannelMasks                        r16 w16
+00c60    142 grindSampleID                            r8 w8 (1 bytes)
+00cee    134 audioDMAEnableGuard                      w16 (2 bytes)
+00d74      4 sampleEngineParameters                   r32 w32
+00d78  49744 downsampledSampleEngineTable             r8 r16 r32 w32 (46542 bytes)
+0cfc8      2 audioChannel0Period                      r16 w16
+0cfca     24 sampleParameterTable                     r32 w32 (12 bytes)
+0cfe2     35 sampleGrindPeriod                        r16 r32 w16 w32 (21 bytes)
+0d005     16 sampleImpactVolume                       r16 r32 w8 w32 (14 bytes)
+0d015     29 audioSample4Volume                       r16 r32 w8 w32 (25 bytes)
+0d032      8 sampleGroundCollisionPeriod              r16 w16 (6 bytes)
+0d03a      4 sampleEnginePointer                      r32 w32
+0d03e    212 sampleEngineSize                         r16 r32 w32 (10 bytes)
+0d112      4 bitplane1Pointer                         r32 w32
+0d116      1 copperlistUpdatePendingFlag              r8 w8
+0d117    119 framesSinceCopperlistUpdateAccumulator   r8 w8 (1 bytes)
+0d18e     10 joystickState                            r8 w8 (1 bytes)
+0d198    184 uppercaseTable                           unused
+0d250    424 lowercaseTable                           r8 (2 bytes)
+0d3f8      2 gameDataRegionStart                      w8
+0d3fa      1 gasInputIntensityValue                   r8 w8
+0d3fb      1 gasInputAccumulatorValue                 r8 w8
+0d3fc      1 aiBaseSpeedHigh                          r8 w8
+0d3fd      1 aiBaseSpeedLow                           r8 w8
+0d3fe      3 fuelConsumptionRate                      r8 w8
+0d401      3 trackWidthMultiplier                     r8 w8
+0d404      2 trackViewOffsetX                         r8 w8
+0d406      1 trackViewOffsetY                         r8 w8
+0d407      2 subGridOffsetX                           r8 w8
+0d409      1 subGridOffsetZ                           r8 w8
+0d40a      2 trackProgressionByte                     r8 r16 w8 w16
+0d40c      2 opponentSubSegmentProgress               r8 r16 w8 w16
+0d40e      1 trackProgressionOffset                   r8 w8 w16
+0d40f      1 lbB00D40F                                r8 w8 w16
+0d410      2 lbW00D410                                r8 r16 w8 w16
+0d412      1 trackDistance                            r8 w8 w16
+0d413      3 trackDistanceHigh                        r8 w8 w16
+0d416      1 currentMenuItem                          r8 w8
+0d417      1 tempByte0                                r8 w8
+0d418      1 tempByte1                                r8 r16 r32 w8 w16 w32
+0d419      1 tempByte2                                r8 r16 r32 w8 w16 w32
+0d41a      1 tempByte3                                r8 r16 r32 w8 w16 w32
+0d41b      1 tempByte4                                r8 r16 r32 w8 w16 w32
+0d41c      1 playerSegmentIndex                       r8 w8
+0d41d      1 opponentSegmentIndex                     r8 w8
+0d41e      2 lapCrossingDetectionFlag                 r8 w8
+0d420      1 player1LapCounter                        r8 w8
+0d421      1 player2LapCounter                        r8 w8
+0d422      1 baseCoordinateX                          r16 w8
+0d423      3 cameraGridOffsetXLow                     r8 r16 w8
+0d426      1 baseCoordinateY                          r16 w8
+0d427      3 cameraGridOffsetZLow                     r8 r16 w8
+0d42a      1 perpendicularOffsetY                     r16 w8 w16
+0d42b      1 rawDisplacementValue                     r8 r16 w8 w16
+0d42c      1 tempAttenuatedValue                      r8 r16 w8 w16
+0d42d      1 attenuatedDisplacementValue              r8 r16 w8 w16
+0d42e      4 cameraGridOffsetXHigh                    r8 w8
+0d432      2 cameraGridOffsetZHigh                    r8 w8
+0d434      2 lbW00D434                                r16 w8 w16
+0d436      2 lbW00D436                                r16 w8 w16
+0d438      4 trackRenderingEnableFlag                 r8 w8
+0d43c      1 opponentSpeedFractional                  r8 w8
+0d43d      2 fuelConsumptionTimer                     r8 w8
+0d43f      1 drawBridgeActive                         r8 w8
+0d440      1 trackDirection                           w8
+0d441      1 restartTimerCountdown                    r8 w8
+0d442      1 framesToProcess                          r8 w8
+0d443      1 distanceCharacteristic                   r8 w8
+0d444      1 aiEnabled                                r8 w8
+0d445      1 boundaryCollisionDirectionFlag           r8 w8
+0d446      1 collisionActiveFlag                      r8 w8
+0d447      1 inputStateFlags                          r8 w8
+0d448      2 segmentRepeatCounter                     r8 w8
+0d44a      3 collisionDistanceTemp                    r8 w8
+0d44d      2 segmentSteeringFlags                     r8 w8
+0d44f      1 accumulatedForceFrontLeft                r8 w8
+0d450      1 accumulatedForceFrontRight               r8 w8
+0d451      3 accumulatedForceRear                     r8 w8
+0d454      1 damageAccumulationActive                 r8 w8
+0d455      1 accumulatedCarDamage                     r8 w8
+0d456      1 highCompressionFrameCount                r8 w8
+0d457      1 cameraAngleIndex                         r8 w8
+0d458      1 segmentDepthCounter                      r8 w8
+0d459      1 trackSegmentLimitDoubled                 r8 w8
+0d45a      1 maxSegmentIndexDoubled                   r8 w8
+0d45b      1 raceMode                                 r8 w8
+0d45c      1 lbB00D45C                                w8
+0d45d      1 trackDirectionMultiplier                 r8 w8
+0d45e      1 displayRowOffset                         r8 w8
+0d45f      1 displayTrackID                           r8 w8
+0d460      1 renderingLoopIndex                       r8 w8
+0d461      1 segmentPropertyFlags                     r8 w8
+0d462      1 boostActiveFlag                          r8 w8
+0d463      1 gameExitFlag                             w8
+0d464      1 playerInputState                         r8 w8
+0d465      1 wheelOutOfLateralBoundsFlag              r8 w8
+0d466      1 segmentRenderingFlag                     r8 w8
+0d467      1 lbB00D467                                r8 w8
+0d468      1 lbB00D468                                r8 w8
+0d469      1 flameAnimationFrame                      r8 w8
+0d46a      1 trackModeParameter                       r8 w8
+0d46b      1 leagueSessionMode                        w8
+0d46c      1 blinkCountdownTimer                      r8 w8
+0d46d      1 textHorizontalOffset                     r8 w8
+0d46e      1 textYOffset                              r8 w8
+0d46f      1 frameBufferSyncMask                      r8 w8
+0d470      1 raceActiveFlag                           r8 w8
+0d471      1 drawBridgeUpdateFlag                     r8 w8
+0d472      1 frameProcessingFlag                      r8 w8
+0d473      1 majorImpactCooldownTimer                 r8 w8
+0d474      1 crashRecoveryTimer                       r8 w8
+0d475      1 raceCompletionCheckFlag                  r8 w8
+0d476      1 networkConnectionState                   w8
+0d477      2 lineDrawingModeFlag                      r8 w8
+0d479      1 geometryFormatFlag                       r8 w8
+0d47a      1 segmentProcessingIndex                   r8 w8
+0d47b      1 segmentOrientationPrimary                r8 w8
+0d47c      1 previousSegmentOffset                    r8 w8
+0d47d      1 hardImpactCount                          r8 w8
+0d47e      1 wheelMovementActive                      r8 w8
+0d47f      6 lbB00D47F                                r8 w8
+0d485      1 currentSegmentIndex                      r8 w8
+0d486      2 trackGeometryTypeIndex                   r8 w8
+0d488      1 blinkFlag                                r8 w8
+0d489      2 lapTimeSubsecondVisibility               r8 w8
+0d48b      1 currentTrackCoordinate                   r8 w8
+0d48c      1 unusedDisplayFlag2                       w8
+0d48d      1 maxMenuIndex                             r8 w8
+0d48e      1 gameMessageActiveFlag                    r8 w8
+0d48f      1 segmentConfigLoadedFlag                  r8 w8
+0d490      1 renderModeFlag                           r8 w8
+0d491      1 trackOffsetBase                          r8 w8
+0d492      1 diskOperationAborted                     w8
+0d493      1 gridSweepDirection                       r8 w8
+0d494      1 lbB00D494                                w8
+0d495      2 maxBoostFuel                             r8 w8
+0d497      1 trackSegmentLimit                        r8 w8
+0d498      1 maxSegmentIndex                          r8 w8
+0d499      1 maxLapsForRace                           r8 w8
+0d49a      1 renderingOrderMode                       r8 w8
+0d49b      1 lastValidSegmentIndex                    r8 w8
+0d49c      1 offTrackStateFlags                       r8 w8
+0d49d      1 aiPatternControlFlags                    r8 w8
+0d49e      1 prevSegmentDepthCounter                  r8 w8
+0d49f      2 prevTrackProgressionOffset               r8 w8
+0d4a1      2 playerLateralPosition                    r8 w8
+0d4a3      1 segmentDataIndexScaled                   r8 w8
+0d4a4      1 pauseState                               r8 w8
+0d4a5      1 pauseKeyPressed                          r8 w8
+0d4a6      1 lbB00D4A6                                r8 w8
+0d4a7      1 opponentTargetLateralPosition            r8 w8
+0d4a8      1 accelerationStateFlag                    r8 w8
+0d4a9      1 framesSinceCopperlistUpdate              r8 w8
+0d4aa      1 raceMatchupScreenTypeFlag                r8 w8
+0d4ab      1 lbB00D4AB                                r8 w8
+0d4ac      1 frameCounter                             r8 w8
+0d4ad      1 lbB00D4AD                                w8
+0d4ae      1 lbB00D4AE                                r8 w8
+0d4af      1 raceCompletionState                      r8 w8
+0d4b0      1 drawBridgeAnimationPhase                 r8 w8
+0d4b1      1 displayFlags                             r8 w8
+0d4b2      2 raceWinnerBits                           r8 w8
+0d4b4      1 raceOutcomeFlags                         r8 w8
+0d4b5      1 savedHoleRenderingPosition               w8
+0d4b6      2 targetDamageLevel                        r8 w8
+0d4b8      1 opponentAheadFlag                        r8 w8
+0d4b9      1 disableWheelUpdateFlag                   r8 w8
+0d4ba      1 curveSmoothingFlag                       r8 w8
+0d4bb      1 trackSideIndicatorCopy                   r8 w8
+0d4bc      1 singleBufferRenderMode                   r8 w8
+0d4bd      1 aiMovementOverride                       r8 w8
+0d4be      1 opponentSegmentOffset1                   r8 w8
+0d4bf      1 opponentSegmentOffset2                   w8
+0d4c0      1 aiActionTimer                            r8 w8
+0d4c1      1 rollTransitionFlag                       w8
+0d4c2      1 aiPatternOffset                          r8 w8
+0d4c3      1 opponentCollisionTimer                   w8
+0d4c4      1 raceStartComplete                        r8 w8
+0d4c5      1 segmentDataStartIndex                    r8 w8
+0d4c6      1 steeringInputDirection                   r8 w8
+0d4c7      1 draftingTimer                            r8 w8
+0d4c8      1 frameBufferToggle                        r8 w8
+0d4c9      1 globalFrameCounter                       r8 w8
+0d4ca      1 menuHighlightMode                        r8 w8
+0d4cb      1 multiplayerRaceDisplayFlag               w8
+0d4cc      1 lapTimeDisplayDuration                   r8 w8
+0d4cd      2 frameThrottleFlag                        r8 w8
+0d4cf      1 frameThrottleAccumulator                 r8 w8
+0d4d0      1 lbB00D4D0                                w8
+0d4d1      1 offRoadSideFlags                         r8 w8
+0d4d2      1 lbB00D4D2                                w8
+0d4d3      1 textTransparencyMode                     r8 w8
+0d4d4      1 segmentBaseSteeringOffset                r8 w8
+0d4d5      1 currentPlayerNameOffset                  r8 w8
+0d4d6      1 selectedMenuItem                         r8 w8
+0d4d7      2 collisionImpactLevel                     r8 w8
+0d4d9      1 segmentOrientationAlternate              r8 w8
+0d4da      1 wheelBouncePhaseAccumulator              r8 w8
+0d4db      1 wheelRotationFrame                       r8 w8
+0d4dc      1 segmentAlternateFlag                     r8 w8
+0d4dd      1 wheelBaseHeight                          r8 w8
+0d4de      1 unusedDisplayFlag1                       w8
+0d4df      1 raceStartTimer                           r8 w8
+0d4e0      1 multiplayerSyncFlag                      w8
+0d4e1      1 trackSideIndicator                       r8 w8
+0d4e2      1 gameModeStateFlags                       w8
+0d4e3      1 wheelAnimationAccumulator                r8 w8
+0d4e4      2 tempByte5                                r8 w8
+0d4e6      2 segmentHalfFlags                         r8 w8
+0d4e8      1 renderingIndex                           r8 w8
+0d4e9      1 chainLiftVelocity                        r8 w8
+0d4ea      1 chainVerticalPosition                    r8 w8
+0d4eb      1 opponentCollisionActive                  w8
+0d4ec      1 opponentDistanceOffset                   r16 w8
+0d4ed      1 opponentLateralPosition                  r8 r16 w8
+0d4ee      1 aiCurrentSpeed                           r8 r16 w8 w16
+0d4ef      1 lbB00D4EF                                r8 r16 w8 w16
+0d4f0      1 aiTargetSpeed                            r16 w8 w16
+0d4f1      1 aiTargetSpeedHigh                        r16 w8 w16
+0d4f2      2 trackHeightDifference                    r8 w8 w16
+0d4f4      1 enginePitchDelta                         r8 r16 w8 w16
+0d4f5      1 enginePitchDeltaLow                      r8 r16 w8 w16
+0d4f6      1 tempWord1                                r8 r16 w8 w16
+0d4f7      1 playerOpponentLateralDistance            r8 r16 w8 w16
+0d4f8      1 tempWord2                                r16 w8 w16
+0d4f9      1 wheelDataOffset                          r8 r16 w8 w16
+0d4fa      6 cameraHeightBaseline                     r16 w8 w16
+0d500      1 raceStartRoll                            r8 r16 w8 w16
+0d501      1 raceStartRollLow                         r16 w8 w16
+0d502      2 splineControlPoint1                      r16 w8 w16
+0d504      2 splineControlPoint2                      r16 w8 w16
+0d506      2 splineControlPoint3                      r16 w8 w16
+0d508      2 splineControlPoint4                      r16 w8 w16
+0d50a      2 additionalInterpolationPoints1           r16 w8 w16
+0d50c      2 additionalInterpolationPoints2           r16 w8 w16
+0d50e      2 segmentBezierOffset1                     r16 w8 w16
+0d510      2 segmentBezierOffset2                     r16 w8 w16
+0d512      2 opponentSegmentQueueOffset               r16 w8 w16
+0d514      2 processedSegmentIndices1                 r8 w8
+0d516      2 processedSegmentIndices2                 r8 w8
+0d518      4 speedBarLength                           r16 w8 w16
+0d51c      2 lbW00D51C                                r16 w8 w16
+0d51e      2 minimumRenderQueueOffset                 r16 w8 w16
+0d520      2 previousSpeedBarLength                   r16 w8 w16
+0d522      2 lateralPositionOutOfBounds               r8 r16 w8 w16
+0d524      2 lbB00D524                                r8 w8 w16
+0d526      2 visibilityAccumulator                    r16 w8 w16
+0d528      2 prevVisibilityAccumulator                r16 w8 w16
+0d52a      1 segmentProgressDistance                  r8 r16 w8 w16
+0d52b      3 segmentProgressDistanceLow               r8 r16 w8 w16
+0d52e      2 cameraYawPerspectiveOffset               r16 w8 w16
+0d530      2 cameraRotationFlags                      r8 r16 w8 w16
+0d532      2 reverseDirectionFlag                     r8 r16 w8
+0d534      2 enginePitchAccumulator                   r16 w8 w16
+0d536      2 perspectiveDepthDivisor                  r8 r16 w8 w16
+0d538      1 opponentDistance                         r8 r16 w8 w16
+0d539      1 opponentDistanceLow                      r8 r16 w8 w16
+0d53a      2 maxCompressionVelocity                   r8 r16 w8 w16
+0d53c      2 steeringScaleFactor                      r8 w8 w16
+0d53e      2 playerDistanceDifference                 r16 w8 w16
+0d540      1 forwardPositionIntermediate              r8 w8 w16
+0d541      1 segmentBlendParam                        r8 w8 w16
+0d542      2 viewportCenterY                          r16 w8 w16
+0d544      6 trackDirectionInversionFlag              r8 r16 w8
+0d54a      2 segmentSlopeFlags                        r8 r16 w8
+0d54c      1 adjustedDistanceValue                    r16 w8 w16
+0d54d      7 lateralTrackPosition                     r8 r16 w8 w16
+0d554      1 lbB00D554                                r8 w8
+0d555      1 previousSegmentProperties                r8 w8
+0d556      1 horizonFillStartY                        r16 w8 w16
+0d557      1 maxRenderingIndex                        r8 r16 w8 w16
+0d558      1 polygonFillStartY                        r16 w8 w16
+0d559      1 trackBaseOffset                          r8 r16 w8 w16
+0d55a      2 offsetFromRoadCenter                     r8 r16 w8 w16
+0d55c      1 lateralRoadPosition                      r16 w8 w16
+0d55d      1 speedMinor                               r16 w8 w16
+0d55e      2 trackSurfaceHeight                       r16 w8 w16
+0d560      2 wheelSpeed                               r8 r16 w8 w16
+0d562      2 viewOffsetX                              r16 w8 w16
+0d564      2 viewStepX                                r16 w8 w16
+0d566      2 viewOffsetY                              r16 w8 w16
+0d568      2 viewStepY                                r16 w8 w16
+0d56a      2 quadRectHalfWidth                        r16 w8 w16
+0d56c      2 quadRectWidth                            r16 w8 w16
+0d56e      2 quadRectHalfHeight                       r16 w8 w16
+0d570      2 quadRectHeight                           r16 w8 w16
+0d572      2 stepSizeXHalf                            r16 w8 w16
+0d574      4 stepSizeYHalf                            r16 w8 w16
+0d578      2 lbW00D578                                r16 w8 w16
+0d57a      2 lbW00D57A                                r16 w8 w16
+0d57c      2 stepSizeXQuarter                         r16 w8 w16
+0d57e      2 stepSizeYQuarter                         r16 w8 w16
+0d580      2 lbW00D580                                r16 w8 w16
+0d582      2 lbW00D582                                r16 w8 w16
+0d584      2 quadTranslateX                           r16 w8 w16
+0d586      2 quadTranslateY                           r16 w8 w16
+0d588      2 adjustedViewX                            r16 w8 w16
+0d58a      2 adjustedViewY                            r16 w8 w16
+0d58c      4 primaryGeometryOffset                    r16 w8 w16
+0d590      4 alternateGeometryOffset                  r16 w8 w16
+0d594      4 trackSurfaceFrontLeft                    r32 w8 w32
+0d598      4 trackSurfaceFrontRight                   r32 w8 w32
+0d59c      4 trackSurfaceRear                         r32 w8 w32
+0d5a0      2 trackOffsetAdjustment                    r32 w8
+0d5a2      2 postWreckStateFlag                       r8 r32 w8
+0d5a4      4 wheelHeightFrontLeft                     r32 w8 w32
+0d5a8      4 wheelHeightFrontRight                    r32 w8 w32
+0d5ac      4 wheelHeightRear                          r32 w8 w32
+0d5b0      4 suspensionTravelFrontLeft                r32 w8 w32
+0d5b4      4 suspensionTravelFrontRight               r32 w8 w32
+0d5b8      4 suspensionTravelRear                     r32 w8 w32
+0d5bc      4 geometryDatabaseOffset                   r16 w8 w16
+0d5c0      8 rawTrackDataOffset                       r16 w8 w16
+0d5c8      4 lbB00D5C8                                w8
+0d5cc      4 rotatedCameraX                           r32 w8 w32
+0d5d0      4 carHeightPosition                        r8 r16 w8 w16
+0d5d4      4 rotatedCameraZ                           r32 w8 w32
+0d5d8      2 cameraWorldX                             r32 w8 w16 w32
+0d5da      2 lbW00D5DA                                r16 r32 w8 w16 w32
+0d5dc      1 cameraWorldY                             r16 r32 w8 w16 w32
+0d5dd      1 lbB00D5DD                                r16 r32 w8 w16 w32
+0d5de      2 lbW00D5DE                                r32 w8 w16 w32
+0d5e0      2 cameraWorldZ                             r32 w8 w16 w32
+0d5e2      2 lbW00D5E2                                r16 r32 w8 w16 w32
+0d5e4      2 cameraAngleX                             r8 r16 w8 w16
+0d5e6      1 cameraAngleY                             r8 r16 w8 w16
+0d5e7      1 cameraAngleYLow                          r8 r16 w8 w16
+0d5e8      2 cameraAngleZ                             r16 w8 w16
+0d5ea      2 worldXSpeed                              r16 w8 w16
+0d5ec      2 worldYSpeed                              r16 w8 w16
+0d5ee      2 worldZSpeed                              r16 w8 w16
+0d5f0      2 rotationSpeedX                           r8 r16 w8 w16
+0d5f2      2 rotationSpeedY                           r16 w8 w16
+0d5f4      2 rotationSpeedZ                           r16 w8 w16
+0d5f6      2 worldAccelerationX                       r16 w8 w16
+0d5f8      2 worldAccelerationY                       r16 w8 w16
+0d5fa      2 worldAccelerationZ                       r16 w8 w16
+0d5fc      2 angularAccelerationX                     r16 w8 w16
+0d5fe      2 angularAccelerationY                     r16 w8 w16
+0d600      2 angularAccelerationZ                     r16 w8 w16
+0d602      2 wheelCornerXFrontLeft                    r16 w8 w16
+0d604      2 wheelCornerXFrontRight                   r16 w8 w16
+0d606      2 wheelCornerXRearCenter                   r16 w8 w16
+0d608      2 wheelCornerYFrontLeft                    r16 w8 w16
+0d60a      2 wheelCornerYFrontRight                   r16 w8 w16
+0d60c      2 wheelCornerYRearCenter                   r16 w8 w16
+0d60e      2 baseTargetRoll                           r16 w8 w16
+0d610      2 baseRollAngle                            r16 w8 w16
+0d612      2 additionalYawOffset                      r16 w8 w16
+0d614      2 clampedSuspensionFrontLeft               r16 w8 w16
+0d616      2 clampedSuspensionFrontRight              r16 w8 w16
+0d618      2 clampedSuspensionRear                    r16 w8 w16
+0d61a      2 previousSuspensionFrontLeft              r16 w8 w16 w32
+0d61c      2 previousSuspensionFrontRight             r16 w8 w16 w32
+0d61e      2 previousSuspensionRear                   r16 w8 w16
+0d620      2 suspensionVelocityFrontLeft              r16 w8 w16
+0d622      2 suspensionVelocityFrontRight             r16 w8 w16
+0d624      2 suspensionVelocityRear                   r16 w8 w16
+0d626      2 targetPitchRate                          r16 w8 w16
+0d628      2 targetRollRate                           r16 w8 w16
+0d62a      1 gasOutputAccumulatorValue                r8 r16 w8 w16
+0d62b      1 gasOutputIntensityValue                  r8 r16 w8 w16
+0d62c      2 carLocalVelocityX                        r8 r16 w8 w16
+0d62e      2 carLocalVelocityY                        r16 w8
+0d630      2 carLocalVelocityZ                        r8 r16 w8 w16
+0d632      2 adjustedRollAngle                        r16 w8 w16
+0d634      2 adjustedPitchAngle                       r16 w8 w16
+0d636      2 adjustedYawAngle                         r16 w8 w16
+0d638      1 averageWheelVelocity                     r8 r16 w8 w16
+0d639      1 averageWheelVelocityLow                  r8 r16 w8 w16
+0d63a      2 transformedAngularVelocityX              r16 w8 w16
+0d63c      2 transformedAngularVelocityY              r16 w8 w16
+0d63e      2 transformedAngularVelocityZ              r16 w8 w16
+0d640      2 rollSpringAngle                          r16 w8 w16
+0d642      2 pitchSpringAngle                         r16 w8 w16
+0d644      2 yawSpringAngle                           r16 w8 w16
+0d646      2 lbW00D646                                r8 w8 w16
+0d648      2 rollDisplacement                         r8 w8 w16
+0d64a      2 pitchReferenceZero                       r8 w8 w16
+0d64c      2 pitchDisplacement                        r8 w8 w16
+0d64e      2 rollSpringComponent                      r8 w8
+0d650      2 pitchSpringComponent                     r8 w8
+0d652      2 yawSpringComponent                       r8 w8
+0d654      2 lateralOpponentCollisionForce            w8
+0d656      2 verticalOpponentCollisionForce           w8
+0d658      2 forwardOpponentCollisionForce            w8
+0d65a      2 segmentTargetAngle                       r16 w8 w16
+0d65c      2 carSpeedMagnitude                        r8 w8 w16
+0d65e      2 opponentFrontWheelAccel                  r16 w8 w16
+0d660      2 opponentWheelAccelerationRL              r16 w8 w16
+0d662      4 opponentWheelAccelerationRR              r16 w8 w16
+0d666      2 opponentWheelPositions                   r16 w8 w16
+0d668      2 opponentRearLeftWheelPosition            r16 w8 w16
+0d66a      4 opponentRearRightWheelPosition           r16 w8 w16
+0d66e      2 opponentFrontWheelHeightPrev             r16 w8 w16
+0d670      2 opponentWheelHeightRL                    r16 w8 w16
+0d672      4 opponentWheelHeightRR                    r16 w8 w16
+0d676      2 opponentWheelVelocities                  r16 w8 w16
+0d678      2 opponentRearLeftWheelVelocity            r16 w8 w16
+0d67a      4 opponentRearRightWheelVelocity           r16 w8 w16
+0d67e      2 opponentWheelForceTotal                  r16 w8 w16
+0d680      2 opponentWheelForceRL                     r16 w8 w16
+0d682      4 opponentWheelForceRR                     r16 w8 w16
+0d686      2 boundsMinX                               r16 w8 w16
+0d688      2 boundsMaxX                               r16 w8 w16
+0d68a      4 boundsMinY                               r16 w8 w16
+0d68e     32 trackCoordinatesX                        r16 w8 w16
+0d6ae     34 trackCoordinatesY                        r16 w8 w16
+0d6d0    156 segmentProcessedFlags                    r8 w8
+0d76c      4 lbL00D76C                                r16 w8
+0d770    244 trackSegmentData                         r16 w8 w16
+0d864      2 inputCoordX1                             r16 w8 w16
+0d866      2 inputCoordY1                             r16 w8 w16
+0d868      2 inputCoordX2                             r16 w8 w16
+0d86a     30 inputCoordY2                             r16 w8 w16
+0d888      2 clampedCoordX1                           r16 w8 w16
+0d88a      2 clampedCoordY1                           r16 w8 w16
+0d88c      2 clampedCoordX2                           r16 w8 w16
+0d88e     34 clampedCoordY2                           r16 w8 w16
+0d8b0      4 coordinateLookupTable                    r16 w8 w16
+0d8b4      2 lbW00D8B4                                r16 w8 w16
+0d8b6    234 lbW00D8B6                                r8 r16 w8 w16
+0d9a0      2 transformedCoordinates1                  r16 w8 w16
+0d9a2     14 transformedCoordinates2                  r16 w8 w16
+0d9b0      2 quadVertexX4                             r16 w8 w16
+0d9b2      2 quadVertexX5                             r16 w8 w16
+0d9b4      2 quadVertexX6                             r16 w8 w16
+0d9b6      2 quadVertexX7                             r16 w8 w16
+0d9b8      2 lbW00D9B8                                r16 w8 w16
+0d9ba      2 lbW00D9BA                                r16 w8 w16
+0d9bc      2 lbW00D9BC                                r16 w8 w16
+0d9be      2 lbW00D9BE                                r16 w8 w16
+0d9c0      2 quadVertexX0                             r16 w8 w16
+0d9c2      2 quadVertexX1                             r16 w8 w16
+0d9c4      2 quadVertexX2                             r16 w8 w16
+0d9c6      2 quadVertexX3                             r16 w8 w16
+0d9c8      2 lbW00D9C8                                r16 w8 w16
+0d9ca      2 lbW00D9CA                                r16 w8 w16
+0d9cc      2 lbW00D9CC                                r16 w8 w16
+0d9ce     34 lbW00D9CE                                r8 r16 w8 w16
+0d9f0      4 transformedVertexBounds                  r16 w8 w16
+0d9f4      2 lbW00D9F4                                r16 w8 w16
+0d9f6    250 lbW00D9F6                                r8 r16 w8 w16
+0daf0      2 quadVertexY4                             r16 w8 w16
+0daf2      2 quadVertexY5                             r16 w8 w16
+0daf4      2 quadVertexY6                             r16 w8 w16
+0daf6      2 quadVertexY7                             r16 w8 w16
+0daf8      2 lbW00DAF8                                r16 w8 w16
+0dafa      2 lbW00DAFA                                r16 w8 w16
+0dafc      2 lbW00DAFC                                r16 w8 w16
+0dafe      2 lbW00DAFE                                r16 w8 w16
+0db00      2 quadVertexY0                             r16 w8 w16
+0db02      2 quadVertexY1                             r16 w8 w16
+0db04      2 quadVertexY2                             r16 w8 w16
+0db06      2 quadVertexY3                             r16 w8 w16
+0db08      2 lbW00DB08                                r16 w8 w16
+0db0a      2 lbW00DB0A                                r16 w8 w16
+0db0c      2 lbW00DB0C                                r16 w8 w16
+0db0e     34 lbW00DB0E                                r16 w8 w16
+0db30     52 lbL00DB30                                r16 w8 w16
+0db64      4 transformMatrix34                        r16 w8 w16
+0db68      6 transformMatrix38                        r16 w8 w16
+0db6e      4 transformMatrix3E                        r16 w8 w16
+0db72      2 transformMatrix44                        r16 w8 w16
+0db74      2 transformMatrix46                        r16 w8 w16
+0db76     10 transformMatrix48                        r16 w8 w16
+0db80    256 trackSegmentGrid                         r8 w8
+0dc80     64 debrisParticleXPositions                 r16 w8 w16
+0dcc0     64 debrisParticleYPositions                 r16 w8 w16
+0dd00     64 debrisParticleXVelocities                r16 w8 w16
+0dd40    128 debrisParticleYVelocities                r16 w8 w16
+0ddc0    100 segmentGeometryIndices                   r8 w8
+0de24    100 segmentAlternateGeometryIndices          r8 w8
+0de88    100 trackSegmentCoordinates                  r8 w8
+0deec    100 trackSegmentPropertiesTable              r8 w8
+0df50     28 segmentInterpolationPoint1               r8 r16 w8 w16
+0df6c     74 raceRecordDisplayBuffer                  r8 r16 w8 w16
+0dfb6      2 drawBridgeSegmentBase1                   r8 r16 w8 w16
+0dfb8     96 drawBridgeSegmentBase2                   r8 r16 w8 w16
+0e018    200 segmentInterpolationPoint2               r16 w8 w16
+0e0e0    200 segmentWorldPositions                    r16 w8 w16
+0e1a8     32 obstacleSegmentIndices                   r8 w8
+0e1c8     32 obstacleTypes                            r8 w8
+0e1e8     32 trackFeatureData                         r8 w8
+0e208      1 playerStatsArray                         r8 w8
+0e209     13 lbB00E209                                r8 w8
+0e216      1 lbB00E216                                r8 w8
+0e217      9 lbB00E217                                r8 w8
+0e220      1 lapTimeSeconds                           r8 w8
+0e221     13 lbB00E221                                r8 w8
+0e22e      1 lbB00E22E                                w8
+0e22f      9 lbB00E22F                                w8
+0e238      1 lapTimeSubseconds                        r8 w8
+0e239     13 lbB00E239                                r8 w8
+0e246      1 lbB00E246                                w8
+0e247     11 lbB00E247                                w8
+0e252     48 segmentVisibilityData                    r8 w8
+0e282     52 drawBridgeHeightValues                   w8
+0e2b6     12 lbL00E2B6                                r8 w8
+0e2c2     12 leagueStandingsTable                     r8 w8
+0e2ce      1 currentDivision                          r8 w8
+0e2cf      1 holeRenderingPosition                    r8 w8
+0e2d0      2 currentPlayerContext                     r8 w8
+0e2d2     12 aiSkillLevelTable                        r8 w8
+0e2de     12 playerRaceWins                           r8 w8
+0e2ea     12 playerSecondPlaceFinishes                r8 w8
+0e2f6     12 raceParticipationCounters                r8 w8
+0e302     12 playerRankingScores                      r8 w8
+0e30e     11 sortedRaceStandings                      r8 w8
+0e319      1 trackDataBuffer                          r8 w8
+0e31a      1 numTrackSegments                         r8 w8
+0e31b      1 playerSpawnSegment                       r8 w8
+0e31c      1 lapApproachSegment                       r8 w8
+0e31d      1 finishLineSegmentIndex                   r8 w8
+0e31e      2 startWorldPosition                       r16 w8 w16
+0e320      2 boostFuelLevel                           r8 w8
+0e322      1 selectedTrackInDivision                  r8 w8
+0e323      1 bestLapRecordHolder                      w8
+0e324      1 bestRaceRecordHolder                     w8
+0e325      1 lbB00E325                                w8
+0e326      1 lbB00E326                                w8
+0e327      1 player1ID                                r8 w8
+0e328      1 player2ID                                r8 w8
+0e329      1 opponentID                               r8 w8
+0e32a      1 trackMetadataBuffer                      r8 w8
+0e32b      1 trackDamageFrameBase                     w8
+0e32c      1 trackBoostFuelPlayer1                    r8 w8
+0e32d      1 trackBoostFuelPlayer2                    w8
+0e32e      1 obstacleCount                            r8 w8
+0e32f      2 trackFeatureCount                        r8 w8
+0e331      1 writeMode                                w8
+0e332      1 lapLineSegment                           r8 w8
+0e333      1 currentTrackID                           r8 w8
+0e334      1 bufferEncodedFlag                        w8
+0e335      1 currentRaceNumber                        r8 w8
+0e336     12 playerHolePositions                      w8
+0e342    516 sineTable                                r16
+0e546   4096 reciprocalTable                          r16
+0f546   4096 arctanTable                              r16
+10546    100 transformationMatrix                     r8 (19 bytes)
+105aa      1 playerNamesWithSpaces                    r8 w8
+105ab     63 playerNames                              r8 w8
+105ea    113 opponentDriverNames                      r8 w8
+1065b     16 obfuscationWhitespace                    r8 w8
+1066b     31 nameInputBuffer                          r8 w8
+1068a     32 opponentBehaviorTraits                   r8 w8
+106aa    288 trackNames                               r8 (120 bytes)
+107ca    128 attenuationTable                         r8
+1084a     56 distanceLookupTable                      r8 (16 bytes)
+10882     32 trackGeometryDatabase                    r16 (14 bytes)
+108a2    256 segmentGeometryOffsetTable               r16 (246 bytes)
+109a2     32 trackDataOffsetTable                     r16 (16 bytes)
+109c2   3434 geometryParameterTable                   r8 w8 (3276 bytes)
+1172c     64 lbW01172C                                r8 (32 bytes)
+1176c     22 playerContextConfiguration               r8 (11 bytes)
+11782    107 primaryFontBitmapData                    r8 (11 bytes)
+117ed     10 lbB0117ED                                r8 w8
+117f7      1 lbB0117F7                                r8 w8
+117f8    386 lbB0117F8                                r8 w8 (290 bytes)
+1197a      4 lbL01197A                                w32
+1197e      2 lbW01197E                                w32
+11980    260 lbB011980                                r8 w8 w32 (170 bytes)
+11a84     32 imageMainGameBackgroundPalette           r16
+11aa4  14990 imageMainGameBackground                  r8 (14956 bytes)
+15532     32 imageMenuScreenPalette                   r16 w16
+15552  13936 imageMenuScreen                          r16
+18bc2  18098 alternateFontBitmapData                  r16 (18064 bytes)
+1d274     32 imageTrackPreviewBackgroundPalette       r16
+1d294  21052 imageTrackPreviewBackground              r8 (21018 bytes)
+224d0     32 imageStandingsBackgroundPalette          r16
+224f0  20102 imageStandingsBackground                 r8 (20068 bytes)
+27376     32 imagePlayersPalette                      r16
+27396  32032 imagePlayers                             r16 (32000 bytes)
+2f0b6  28614 imageWreck                               unused
+3607c  26562 imageWon                                 unused
+3c83e  24334 imageLost                                unused
+4274c  25436 imagePromotion                           unused
+48aa8   2704 ciaTimerFlag                             unused
+49538      2 lbW049538                                unused
+4953a      2 networkPacketReadyFlag                   unused
+4953c      1 networkGameMode                          r8 w8
+4953d      1 steeringInputDirectionBackup             unused
+4953e      2 checksumAccumulator                      unused
+49540      2 networkDataCounter1                      unused
+49542      2 savedNetworkCounter                      unused
+49544      2 networkDataCounter2                      unused
+49546      2 lbW049546                                unused
+49548      2 lbW049548                                unused
+4954a      2 lbW04954A                                unused
+4954c      2 lbW04954C                                unused
+4954e      2 lbW04954E                                unused
+49550      1 lbB049550                                unused
+49551      1 lbB049551                                unused
+49552      1 lbB049552                                unused
+49553      1 lbB049553                                unused
+49554      1 lbB049554                                unused
+49555      1 lbB049555                                unused
+49556      1 lbB049556                                unused
+49557      1 lbB049557                                unused
+49558      1 lbB049558                                unused
+49559      1 lbB049559                                unused
+4955a      1 lbB04955A                                unused
+4955b      1 networkInputSyncEnabled                  w8
+4955c      1 receivedGameStateID                      unused
+4955d      1 receivedGameInitFlag                     unused
+4955e      1 receivedPlayerCommand                    unused
+4955f      1 receivedPlayerState                      unused
+49560      1 receivedInputState                       unused
+49561      1 lbB049561                                unused
+49562      1 gameStateID                              w8
+49563      1 networkInitPhase                         w8
+49564      1 networkProtocolState                     w8
+49565      1 localPlayerStateCache                    unused
+49566      1 localInputStateCache                     unused
+49567      1 raceSeriesCounter                        w8
+49568      1 localPlayerReadyFlag                     r8 w8
+49569      1 opponentRelativePosition                 r8 w8
+4956a      1 lbB04956A                                unused
+4956b      1 lbB04956B                                w8
+4956c      1 lbB04956C                                w8
+4956d      1 lbB04956D                                w8
+4956e      1 lbB04956E                                unused
+4956f      1 receivedKey                              unused
+49570      2 lbW049570                                unused
+49572      2 totalRaceCounter                         r16 w16
+49574      2 lbW049574                                unused
+49576    394 lbW049576                                unused
+49700    726 lbL049700                                unused
+499d6      1 lbB0499D6                                unused
+499d7    111 lbB0499D7                                unused
+49a46      8 lbW049A46                                unused
+49a4e      8 lbW049A4E                                unused
+49a56     23 lbW049A56                                unused
+49a6d    813 keycodeTable                             r8 (4 bytes)
+49d9a    102 encodedControlIndices                    unused
+49e00    896 keyboardMatrixTable                      unused
+4a180    546 lbL04A180                                unused
+4a3a2      2 lbB04A3A2                                r8 w8 (1 bytes)
+4a3a4    124 lbW04A3A4                                r32 (104 bytes)
+4a420    122 lbW04A420                                r8 (12 bytes)
+4a49a     20 lbW04A49A                                unused
+4a4ae     12 lbL04A4AE                                unused
+4a4ba      1 lbB04A4BA                                r8
+4a4bb      1 lbB04A4BB                                r8 w8
+4a4bc     12 lbL04A4BC                                unused
+4a4c8      2 lbB04A4C8                                r8 w8 (1 bytes)
+4a4ca      4 bitplaneMask1                            unused
+4a4ce      4 bitplaneMask2                            unused
+4a4d2      4 bitplaneMaskPointer                      unused
+4a4d6   1384 playerGraphicsMask                       unused
+4aa3e      2 lbB04AA3E                                unused
+4aa40     30 lbW04AA40                                unused
+4aa5e    236 leagueStatisticsTextTable                r8 (5 bytes)
+4ab4a      1 useAlternateFontFlag                     r8 w8
+4ab4b      1 lbB04AB4B                                r8 w8
+4ab4c    426 playerNameRenderingPosition              r32 w32 (4 bytes)
+4acf6   1080 alternateEndScreenEnabledFlag            unused
+4b12e      4 foregroundColorMask1                     r32 w32
+4b132      4 foregroundColorMask2                     r32 w32
+4b136      4 backgroundColorMask1                     r32 w32
+4b13a      4 backgroundColorMask2                     r32 w32
+4b13e      1 textCursorColumn                         r8 w8
+4b13f      1 textCursorRow                            r8 w8
+4b140      1 characterByteOffset                      r8 w8
+4b141      1 characterPixelOffset                     r8 w8
+4b142      1 savedTransparencyFlag                    unused
+4b143      1 textControlCodeState                     r8 w8
+4b144   3338 controlCodeByteCounter                   r8 w8 (1 bytes)
+4be4e    332 interpolationBlendFactor                 r16 w16 (2 bytes)
+4bf9a    189 textStringTable                          r8 (92 bytes)
+4c057    925 lbB04C057                                r8 (13 bytes)
+4c3f4     78 aiBaseSkillTable                         r8 (12 bytes)
+4c442    134 divisionBaseOffsets                      r8 (4 bytes)
+4c4c8      6 player1OpponentIndices                   r8 (3 bytes)
+4c4ce   1782 player2OpponentIndices                   r8 (3 bytes)
+4cbc4    898 specialSegmentLookupTable                r8 (4 bytes)
+4cf46    502 engineAudioNoiseFlag                     r8 w8 (1 bytes)
+4d13c      1 maxInputLength                           r8 w8
+4d13d      1 directionalInputBits                     w8
+4d13e   1170 currentInputPosition                     r8 w8 (1 bytes)
+4d5d0    356 menuStringOffsetTable                    r8 (18 bytes)
+4d734   2180 aiMovementPatterns                       r8 (16 bytes)
+4dfb8   2164 lbL04DFB8                                r8 (3 bytes)
+4e82c      4 lbL04E82C                                r32 w32
+4e830   2036 defaultRecordTemplate                    r8 (16 bytes)
+4f024    694 displayUpdateFlag                        r8 w8 (1 bytes)
+4f2da    228 buttonReleaseMask                        r8 w8 (1 bytes)
+4f3be   2478 bufferSelector                           r8 w8 (1 bytes)
+4fd6c    494 lbL04FD6C                                r8 (4 bytes)
+4ff5a      1 gameMessageMode                          r8 w8
+4ff5b      1 gameMessageIndex                         r8 w8
+4ff5c   1288 gameMessageTable                         r8 (32 bytes)
+50464      8 divisionRowPositions                     unused
+5046c      8 trackColumnOffsets                       unused
+50474      1 lbB050474                                w8
+50475      1 textRenderingFlag                        r8 w8
+50476      1 additionalPlayerCount                    r8 w8
+50477      1 remainingRaces                           unused
+50478      1 raceCount                                r8 w8
+50479      1 currentPlayerID                          r8 w8
+5047a      1 standingsDisplayModeFlag                 unused
+5047b      1 raceSeriesProgress                       r8 w8
+5047c      1 selectedDivision                         r8 w8
+5047d      1 divisionSelectedFlag                     r8 w8
+5047e      1 lbB05047E                                unused
+5047f    201 menuTextStrings                          r8 (90 bytes)
+50548     13 lbL050548                                r8 w8
+50555     61 trackRecordMessage                       r8 w8 (13 bytes)
+50592    142 raceResultsText                          r8 (73 bytes)
+50620   2154 resultsTableHeader                       unused
+50e8a      4 commandSkipStandingsScreen               unused
+50e8e    179 commandRestoreDriverNames                unused
+50f41    223 diskIOMessages                           unused
+51020    956 obfuscationLcgState                      unused
+513dc      1 lbB0513DC                                unused
+513dd      1 lbB0513DD                                unused
+513de      5 lbB0513DE                                unused
+513e3     87 messageTypeTable                         unused
+5143a    678 playersControlKeys                       r8 (5 bytes)
+516e0      1 trackAbbreviationCodes1                  r8
+516e1   1905 trackAbbreviationCodes2                  r8 (15 bytes)
+51e52      4 lbL051E52                                r8 (2 bytes)
+51e56      4 lbB051E56                                r8 (2 bytes)
+51e5a   1836 lbL051E5A                                r8 (2 bytes)
+52586    790 obfuscationCipherIndex                   r8 w8 (1 bytes)
+5289c     16 dustCloudOffsetTable                     r16
+528ac     16 dustCloudAnimSequence                    r8
+528bc    670 menuInitializedFlag                      r8 w8 (1 bytes)
+52b5a     64 steeringOffsetTable                      r16 (6 bytes)
+52b9a   1086 trackDisplayYOffsets                     r8 (8 bytes)
+52fd8      2 framesToWait                             r8 w8 (1 bytes)
+52fda      1 framesToWaitWhenFading                   r8 w8
+52fdb    239 creakingSoundCooldownTimer               r8 w8 (1 bytes)
+530ca    778 lbB0530CA                                unused
+533d4   1506 cameraAngleThresholds                    r16 (8 bytes)
+539b6      1 impactSoundCooldownTimer                 r8 w8
+539b7   1259 grindSoundCooldownTimer                  r8 w8 (1 bytes)
+53ea2      2 randomSeed1                              r8 r16 r32 w32
+53ea4      1 randomSeed2                              r8 r16 r32 w32
+53ea5      1 randomSeed2Low                           r8 r16 r32 w8 w32
+53ea6     40 randomSeed3                              r8 w8 (1 bytes)
+53ece   1510 saveLoadMenuText                         unused
+544b4      1 currentSaveSlotIndex                     unused
+544b5      1 disableDirectionalInputFlag              r8
+544b6      1 selectedSaveSlotIndex                    unused
+544b7      1 backupSaveSlotIndex                      unused
+544b8      1 lbB0544B8                                unused
+544b9      1 lbB0544B9                                unused
+544ba      1 lbB0544BA                                unused
+544bb      1 saveSlotHighlightFlag                    unused
+544bc    332 lbB0544BC                                unused
+54608     42 lbB054608                                unused
+54632   2386 lbW054632                                unused
+54f84     52 lbW054F84                                unused
+54fb8      4 savedRandomSeed1                         r32 w32
+54fbc   1572 savedRandomSeed3                         r8 w8 (1 bytes)
+555e0      1 aiLookAheadDistance                      r8 w8
+555e1      1 aiCorneringSkill                         r8 w8
+555e2    508 damageFrameLimit                         r8 w8 (1 bytes)
+557de      2 minBoundaryDistance                      r16 w16
+557e0   1034 collisionSoundCooldown                   r8 (1 bytes)
+55bea    106 opponentSuspensionDampingTable           r16 (6 bytes)
+55c54      2 leagueTextTable                          r8
+55c56     13 lbB055C56                                r8 w8
+55c63     74 lbB055C63                                r8 w8 (58 bytes)
+55cad    387 trackSpecificYOffset                     r8 w8 (21 bytes)
+55e30    914 suppressMenuTextFlag                     r8 w8 (1 bytes)
+561c2    516 trackIDLookupTable                       r8 (8 bytes)
+563c6     38 lbL0563C6                                unused
+563ec      4 lbL0563EC                                w32
+563f0      4 lapRecordsLoadedFlag                     r8 w8 (1 bytes)
+563f4     14 lbL0563F4                                r8 (4 bytes)
+56402    278 displayColumnOffset                      unused
+56518      2 menuCursorObjectType                     r8 w8 (1 bytes)
+5651a   2214 lbL05651A                                r32 (16 bytes)
+56dc0   2416 lbB056DC0                                r8 w8 (1 bytes)
+57730     64 trackSpecificRenderDepthOverrides        r8 (18 bytes)
+57770     80 segmentRenderDepthTable                  r8 w8 (78 bytes)
+577c0      2 transformedGridX                         r8 r16 w8 w16
+577c2    568 transformedGridY                         r8 r16 w8 w16 (2 bytes)
+579fa      2 lbB0579FA                                r8 w8 (1 bytes)
+579fc      2 lbW0579FC                                r16 w16
+579fe      2 lbW0579FE                                r16 w16
+57a00      2 segmentRenderFlags                       r8 r16 w8 w16
+57a02    424 segmentDataWritePointer                  r32 w32 (4 bytes)
+57baa      1 damageBarVerticalOffset                  r8 w8
+57bab    458 damageBarColor                           r8 w8 (1 bytes)
+57d75    875 lbB057D75                                r8 w8 (1 bytes)
+580e0    128 lbW0580E0                                r16 (62 bytes)
+58160     64 bitMaskTable                             r32
+581a0      2 lbB0581A0                                r8 w8 (1 bytes)
+581a2      2 lbW0581A2                                r16 w16
+581a4      2 lbW0581A4                                r16 w16
+581a6   6302 lbW0581A6                                r8 r16 w8 w16 (2 bytes)
+59a44      4 lineDrawingBufferPointer                 r32 w32
+59a48    140 renderCommandQueueOffset                 r16 w16 (2 bytes)
+59ad4    722 savedXCoordinate                         r16 w16 (2 bytes)
+59da6      1 edgeDirectionFlag                        r8 w8
+59da7      1 clipRequiredFlag                         r8 w8
+59da8      1 clipIterationCounter                     r8 w8
+59da9   3337 renderingFlag                            r8 w8 (1 bytes)
+5aab2      1 trackColorIndex2                         r8 w8
+5aab3    377 trackColorIndex1                         r8 w8 (1 bytes)
+5ac2c   1034 farSegmentQueueOffset                    r16 w16 (2 bytes)
+5b036     48 mountainHorizontalAngles                 r8 w8 (32 bytes)
+5b066     48 mountainShapeIndices                     r8 w8 (32 bytes)
+5b096      1 lbB05B096                                r8 w8
+5b097      1 lbB05B097                                r8 w8
+5b098      1 lbB05B098                                r8 w8
+5b099      1 mountainSegmentCount                     r8 w8
+5b09a      2 mountainScreenX                          r16 w16
+5b09c      2 mountainScreenY                          r16 w16
+5b09e     34 mountainShape0Data                       r8 r16
+5b0c0     40 mountainShape1Data                       unused
+5b0e8     74 mountainShape2Data                       unused
+5b132     54 mountainShape3Data                       unused
+5b168     34 mountainShape4Data                       unused
+5b18a     10 mountainData00                           r16
+5b194     10 mountainData01                           r16
+5b19e     10 mountainData02                           r16
+5b1a8     10 mountainData03                           r16
+5b1b2     10 mountainData04                           r16
+5b1bc     10 mountainData05                           r16
+5b1c6     10 mountainData06                           r16
+5b1d0     10 mountainData07                           r16
+5b1da     10 mountainData08                           r16
+5b1e4     10 mountainData09                           r16
+5b1ee     10 mountainData0a                           r16
+5b1f8     10 mountainData0b                           r16
+5b202     10 mountainData0c                           r16
+5b20c     42 mountainData0d                           r16 (10 bytes)
+5b236     18 mountainData10                           unused
+5b248     18 mountainData11                           unused
+5b25a     18 mountainData12                           unused
+5b26c     18 mountainData13                           unused
+5b27e     14 mountainData20                           unused
+5b28c     14 mountainData21                           unused
+5b29a     14 mountainData22                           unused
+5b2a8     14 mountainData23                           unused
+5b2b6    210 mountainData30                           unused
+5b388     66 trackMountainCountsAnglesAndIndices      r8 (65 bytes)
+5b3ca      2 scanlineCounter                          r8 w8 (1 bytes)
+5b3cc      2 lbW05B3CC                                r16 w16
+5b3ce      2 lbW05B3CE                                r16 w16
+5b3d0      4 currentEdgePointer1                      r32 w32
+5b3d4      4 currentEdgePointer2                      r32 w32
+5b3d8      2 segmentAlternateRenderFlag               r8 w8 (1 bytes)
+5b3da      2 segmentProcessedFlag                     r8 w8 (1 bytes)
+5b3dc      2 edgeClipFailedFlag                       r8 w8 (1 bytes)
+5b3de      4 lbB05B3DE                                r8 w8 (1 bytes)
+5b3e2      4 lbB05B3E2                                r8 w8 (1 bytes)
+5b3e6      2 currentSegmentQueueOffset                r16 w16
+5b3e8      2 barrierSegmentQueueOffset                r16 w16
+5b3ea      2 lbB05B3EA                                r8 w8 (1 bytes)
+5b3ec      4 lbB05B3EC                                r8 w8 (1 bytes)
+5b3f0      4 lbL05B3F0                                r32 w32
+5b3f4      4 lbL05B3F4                                r32 w32
+5b3f8    140 lbL05B3F8                                r32 w16 w32 (56 bytes)
+5b484    128 edgeSortBuffer                           r32 w32 (60 bytes)
+5b504    688 renderDataBuffer                         r16 r32 w16 w32 (30 bytes)
+5b7b4     16 spritePalette                            r16
+5b7c4     26 spriteYOffset                            r16 w16 (2 bytes)
+5b7de     98 dmaconValueToSet                         r16 w16 (2 bytes)
+5b840      1 loadingHardwareSprite                    r8 w8
+5b841    549 spriteUpdatePendingFlag                  r8 w8 (1 bytes)
+5ba66      2 lbW05BA66                                r16 w16
+5ba68      2 renderGraphicsCurrentX                   r16 w16
+5ba6a      2 renderGraphicsCurrentY                   r16 w16
+5ba6c     10 graphicsRenderingParameters              r16 w16
+5ba76     48 rightWheelHeight                         r16 w16 (36 bytes)
+5baa6    256 leftWheelHeight                          r16 w16 (188 bytes)
+5bba6    518 chainRenderParams                        r16 w16 (350 bytes)
+5bdac    216 graphicsPointerTable                     r32 w32 (208 bytes)
+5be84      4 frameBuffers                             r32 w32
+5be88      4 displayFrameBuffer                       r32 w32
+5be8c      4 renderFrameBuffer                        r32 w32
+5be90     38 viewportTopAddress                       r32 w32 (4 bytes)
+5beb6  32038 bitplaneMaskTable                        r16 r32 w8 (32000 bytes)
