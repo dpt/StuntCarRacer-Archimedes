@@ -9,11 +9,12 @@ core="build/m68k/ops.o build/m68k/dasm.o build/m68k/softfloat.o"
 # compile TEST CPU SOURCE...
 compile() {
   t=$1; cpu=$2; shift 2
+  rm -f build/test-$t          # so that a failure to compile is noticed
   cc -O2 -Wall -Wextra -Wno-unused-function -Ibuild/Musashi -o build/test-$t \
     test/$t.c "$@" $cpu $core -lz 2>&1 | grep -v 'ld: warning' || true
 }
 compile maths build/m68k/cpu.o src/maths.c
-compile races build/m68k-hook/cpu.o src/race.c src/opponent.c src/position.c src/input.c src/physics.c src/track.c src/maths.c
+compile races build/m68k-hook/cpu.o src/race.c src/scene.c src/paint.c src/opponent.c src/position.c src/input.c src/physics.c src/track.c src/maths.c
 compile track build/m68k/cpu.o src/track.c src/maths.c
 
 # One process for each race; each prints one line, or its differences.

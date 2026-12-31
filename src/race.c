@@ -8,7 +8,9 @@
  */
 #include "race.h"
 #include "display.h"
+#include "physics.h"
 #include "state.h"
+#include "track.h"
 
 #define TIMESTEP         39     /* added to a byte: each carry is a clock tick */
 #define TICK             0x14   /* hundredths of a second, for each 50th */
@@ -19,6 +21,7 @@
 #define BAR_LEFT         40     /* x of the damage bar */
 #define LAP_TIME_SHOWN   (27 * 6)
 #define LAPS             4
+#define LEAGUE_VALUES    0x1176c        /* playerContextConfiguration */
 
 enum { SAMPLE_CREAK = 4, SAMPLE_HOLE = 5 };
 enum { MESSAGE_WRECKED = 0, MESSAGE_WON = 0x08, MESSAGE_LOST = 0x1c, MESSAGE_FINISHED = 0x54 };
@@ -389,4 +392,43 @@ int car_needs_replacing(void)
         return 0;
     }
     return !g.blinkCountdownTimer;
+}
+
+static int to_decimal(int v)
+{
+    return v / 10 % 10 << 4 | v % 10;
+}
+
+/* loadPlayerConfiguration, without the hardware and the line buffer */
+void prepare_race(void)
+{
+    const uint8_t *p;
+    int            i;
+
+    /* From playerContextValues up to segmentProcessedFlags. */
+#define CLEAR(kind, name, offset, count) \
+    if (offset >= 0x0d3f8 && offset < 0x0d6d0) \
+        for (i = 0; i < count; i++) ((int *) &g.name)[i] = 0;
+    STATE(CLEAR)
+
+    p = game_data + LEAGUE_VALUES + g.currentPlayerContext;
+    g.gasInputIntensityValue = p[2];
+    g.gasInputAccumulatorValue = p[3];
+    g.aiBaseSpeedHigh = p[4];
+    g.aiBaseSpeedLow = p[5];
+    g.fuelConsumptionRate = p[6];
+    g.trackWidthMultiplier = p[9];
+    g.previousSpeedBarLength = 0x7f;
+    g.wheelBaseHeight = 0xba;
+    for (i = 0; i < 3; i++) g.lapMinutes[i] = 9;
+    i = TOTALS + g.currentPlayerID;
+    g.lapMinutes[i] = g.lapSeconds[i] = g.lapHundredths[i] = 0;
+    clear_segment_flags();
+    calculate_matrices();
+    g.viewportCenterY = 0x400;
+    g.maxLapsForRace = LAPS;
+    g.random.high = (g.savedRandomSeed1 & ~0xffu) | 0x3b;
+    g.random.low = g.savedRandomSeed3;
+    g.boostFuelLevel = g.maxBoostFuel = to_decimal(g.trackMetadataBuffer[g.currentPlayerContext ? 3 : 2]);
+    g.savedHoleRenderingPosition = g.holeRenderingPosition;
 }

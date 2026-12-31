@@ -71,6 +71,8 @@ void calculate_camera_transform(void)
     g.cameraYawPerspectiveOffset = ((g.cameraAngle[Y] + 0x2000) & 0x3ffe) - 0x2000;
 }
 
+int square_x, square_z;
+
 /* transformSegmentToViewSpace: the segment's corner relative to the car. */
 void transform_segment(int segment)
 {
@@ -85,6 +87,8 @@ void transform_segment(int segment)
     }
     if (g.cameraRotationFlags == 0x40 || g.cameraRotationFlags == 0x80) x = -x;
     if (g.cameraRotationFlags & 0x80) z = -z;
+    square_x = (int8_t) x;
+    square_z = (int8_t) z;
     g.baseCoordinateX = W((x * 8 + g.cameraGridOffsetXHigh) << 8 | LOW(g.baseCoordinateX));
     g.baseCoordinateY = W((z * 8 + g.cameraGridOffsetZHigh) << 8 | LOW(g.baseCoordinateY));
 }

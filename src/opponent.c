@@ -396,7 +396,7 @@ static int find_behind(int distance)
  * processTrackCharacteristics: the edges of the road at two distances along
  * the segment, as left and right, then left and right.
  */
-static void find_road_edges(int distance)
+void find_road_edges(int distance)
 {
     const uint8_t *p;
     int            offset, i, point;
@@ -421,7 +421,7 @@ static int between(int from, int to, int fraction, int base)
  * interpolateCoordinatePair: set a point part of the way from point a to
  * point b, or if beyond, the same way on from point b.
  */
-static void interpolate_point(int to, int a, int b, int fraction, int beyond)
+void interpolate_point(int to, int a, int b, int fraction, int beyond)
 {
     int *x, *y;
 

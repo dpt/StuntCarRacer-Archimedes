@@ -18,11 +18,15 @@
 #include "../src/display.h"
 #include "../src/input.h"
 #include "../src/opponent.h"
+#include "../src/paint.h"
 #include "../src/physics.h"
 #include "../src/position.h"
 #include "../src/race.h"
+#include "../src/scene.h"
 #include "../src/track.h"
 
+#define FAR_END      0x57a02        /* segmentDataWritePointer */
+#define QUEUE_OFFSET 0x59a48        /* renderCommandQueueOffset */
 /* Variables that later code never reads before writing. */
 static const struct { uint32_t offset, size; const char *name; } scratch[] = {
     { 0x00c50, 16, "audioChannelMasks, cleared by playSample" },
@@ -35,6 +39,7 @@ static const struct { uint32_t offset, size; const char *name; } scratch[] = {
     { 0x0d46d, 2, "textHorizontalOffset, textYOffset" },
     { 0x0d48c, 1, "unusedDisplayFlag2" },
     { 0x0d491, 1, "trackOffsetBase" },
+    { 0x0d4c5, 1, "segmentDataStartIndex" },
     { 0x0d4bb, 1, "trackSideIndicatorCopy" },
     { 0x0d4c9, 1, "globalFrameCounter, for the serial link" },
     { 0x0d4d5, 2, "gridLookupX, gridLookupY" },
@@ -54,9 +59,33 @@ static const struct { uint32_t offset, size; const char *name; } scratch[] = {
     { 0x0d66c, 2, "a fourth wheel of the opponent, set by initializeTrackCoordinates" },
     { 0x4956b, 3, "the player's lap time, for the serial link" },
     { 0x4be4e, 2, "interpolationBlendFactor" },
-    { 0x577c0, 1, "transformedGridX" },
-    { 0x577c2, 1, "transformedGridY" },
+    { 0x577c0, 4, "transformedGridX and transformedGridY" },
     { 0x57bab, 1, "damageBarColor" },
+    { 0x0d434, 4, "lbW00D434 and lbW00D436, locals in scene.c" },
+    { 0x0d45c, 1, "lbB00D45C" },
+    { 0x0d467, 1, "previousSegmentOffset" },
+    { 0x0d47a, 1, "segmentProcessingIndex" },
+    { 0x0d47c, 1, "previousSegmentOffset" },
+    { 0x0d47f, 1, "lbB00D47F" },
+    { 0x0d4ad, 2, "lbB00D4AD and lbB00D4AE" },
+    { 0x0d4e8, 1, "renderingIndex" },
+    { 0x0d512, 2, "opponentSegmentQueueOffset, compared as opponent_section" },
+    { 0x0d514, 4, "processedSegmentIndices1" },
+    { 0x0d5c0, 2, "rawTrackDataOffset" },
+    { 0x56dc0, 1, "lbB056DC0" },
+    { 0x57770, 80, "segmentRenderDepthTable, compared as render_depth" },
+    { 0x579fa, 2, "lbB0579FA" },
+    { 0x579fc, 4, "lbW0579FC and lbW0579FE" },
+    { 0x57a00, 2, "segmentRenderFlags" },
+    { 0x57a02, 4, "segmentDataWritePointer" },
+    { 0x581a2, 6, "lbW0581A2" },
+    { 0x59a44, 4, "lineDrawingBufferPointer" },
+    { 0x59a48, 4, "renderCommandQueueOffset" },
+    { 0x5ac2c, 2, "farSegmentQueueOffset" },
+    { 0x5b3d8, 1, "segmentAlternateRenderFlag" },
+    { 0x5b3da, 1, "segmentProcessedFlag" },
+    { FAR_END, 4, "segmentDataWritePointer, compared as far_end" },
+    { QUEUE_OFFSET, 2, "renderCommandQueueOffset, compared as section_count" },
     { 0x5bbe4, 0x32, "where to draw the holes, in graphicsRenderingParameters" },
 };
 
@@ -71,11 +100,83 @@ static void run_pitch(int d1)   { (void) d1; update_engine_pitch(); }
 static void run_damage(int d1)  { (void) d1; update_damage(); }
 static void run_timers(int d1)  { (void) d1; update_timers(); }
 
+static void run_bridge(int d1)  { (void) d1; animate_drawbridge(); }
+
+/* The original also clears bytes that the port does not have. */
+static uint8_t  before[GAME_SIZE];
+static void run_setup(int d1)
+{
+    const uint8_t *p;
+
+    (void) d1;
+    prepare_race();
+    p = before + 0x1176c + before[0x0e2d0];
+    memset(before + 0x0d3f8, 0, 0x0d6d0 - 0x0d3f8);
+    memcpy(before + 0x0d3f8, p, 11);
+    memset(before + 0x003d6, 0, 128);       /* the keyboard */
+}
+
+/*
+ * The road in the distance and the lines are not in the game's data area but in
+ * buffers of their own. The C version starts from the original's far points.
+ */
+static uint32_t far_data, far_pointers, line_data, queue_data;
+static int      had_near_lines;
+
+static int far_place(int segment)
+{
+    return (be32(mem + far_pointers + segment * 4) - far_data) / 2;
+}
+
+static void load_far_points(void)
+{
+    int i;
+
+    for (i = 0; i < FAR_WORDS; i++) far_points[i] = get(mem + far_data + i * 2, 2, 1);
+    for (i = 0; i < 80; i++) far_start[i] = far_place(i);
+    far_end = (be32(mem + game_base + FAR_END) - far_data) / 2;
+    memcpy(render_depth, mem + game_base + 0x57770, sizeof(render_depth));
+}
+
+static void run_far(int d1)     { (void) d1; build_far_points(); }
+
+static void run_render(int d1)
+{
+    (void) d1;
+    had_near_lines = g.renderingLoopIndex != 0;
+    build_scene();
+}
+
+/* The view, in which the original has a bit of each pixel in each of four planes. */
+static uint32_t view[VIEW_HEIGHT * ROW_WORDS], view_data;
+
+static uint32_t eight_pixels(const uint8_t *p)
+{
+    static uint32_t spread[256];
+    int             i, k;
+
+    if (!spread[1])
+        for (i = 0; i < 256; i++)
+            for (k = 0; k < 8; k++) if (i & 0x80 >> k) spread[i] |= 1u << k * 4;
+    return spread[p[0]] | spread[p[8000]] << 1 | spread[p[16000]] << 2 | spread[p[24000]] << 3;
+}
+
+static void run_paint(int d1)
+{
+    int x, y;
+
+    (void) d1;
+    view_data = be32(mem + game_base + 0x5be90);        /* viewportTopAddress */
+    for (y = 0; y < VIEW_HEIGHT; y++)
+        for (x = 0; x < VIEW_WIDTH / 8; x++) view[y * ROW_WORDS + x] = eight_pixels(mem + view_data + y * 40 + x);
+    paint_scene(view);
+}
+
 static int answer;              /* of the parts of the main loop that decide */
 static void run_over(int d1)    { (void) d1; answer = race_over(); }
 static void run_replace(int d1) { (void) d1; answer = car_needs_replacing(); }
 
-enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, DAMAGE, TIMERS, OVER, REPLACE, CASES };
+enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, DAMAGE, TIMERS, OVER, REPLACE, SETUP, BRIDGE, DISTANCE, RENDER, PAINT, CASES };
 static struct {
     const char *name;
     int         skip;           /* bytes of the routine to leave out */
@@ -95,6 +196,11 @@ static struct {
     { "updateFrameThrottlingAndTimers", 0, run_timers, 0, 0 },
     { "checkGameEndConditions", -46, run_over, 0, 0 },
     { "continueGameLoop", 12, run_replace, 0, 0 },      /* after handlePause */
+    { "loadPlayerConfiguration", 0, run_setup, 0, 0 },
+    { "animateDrawBridge", 0, run_bridge, 0, 0 },
+    { "generateTrackSegmentData", 0, run_far, 0, 0 },
+    { "processGameFrame.setupRendering", 0, run_render, 0, 0 },
+    { "lbC0569AE", 0, run_paint, 0, 0 },                /* only after the one before */
 };
 
 /*
@@ -102,9 +208,8 @@ static struct {
  * slow. written[] marks the blocks where it may differ from the original's
  * memory, and changed[] those where that may differ from a saved .mem file.
  */
-static uint8_t  before[GAME_SIZE];
 static uint8_t  changed[sizeof(written)];
-static uint32_t return_to, return_sp, fuel_display, infinite, frame_end;
+static uint32_t return_to, return_sp, fuel_display, infinite, frame_end, paint_end, render_depth_code;
 static uint32_t over_yes, over_no, replace_yes, replace_no;
 static int      active, current, saved_mask, calls, errors;
 
@@ -182,6 +287,92 @@ static void compare(void)
     }
 }
 
+static void differs(const char *what, int i, int got, int want)
+{
+    if (++errors < 4) printf("call %d: %s %d is %x, want %x\n", calls, what, i, got, want);
+}
+
+static void compare_far_points(void)
+{
+    int i, end;
+
+    end = (be32(mem + game_base + FAR_END) - far_data) / 2;
+    if (end < 0 || end > FAR_WORDS) return;             /* no track yet */
+    if (far_end != end) { differs("far_end", 0, far_end, end); return; }
+    for (i = 0; i < g.numTrackSegments; i++)
+        if (far_start[i] != far_place(i)) { differs("far_start", i, far_start[i], far_place(i)); return; }
+    for (i = 0; i < end; i++)
+        if (far_points[i] != get(mem + far_data + i * 2, 2, 1)) {
+            differs("far point", i, far_points[i], get(mem + far_data + i * 2, 2, 1));
+            return;
+        }
+    for (i = 0; i < g.numTrackSegments; i++)
+        if (render_depth[i] != mem[game_base + 0x57770 + i]) {
+            differs("render_depth", i, render_depth[i], mem[game_base + 0x57770 + i]);
+            return;
+        }
+}
+
+static void compare_lines(void)
+{
+    const uint8_t *q, *p;
+    const int16_t *line;
+    uint32_t       want, got;
+    int            count, i, k, n, is_far;
+
+    count = get(mem + game_base + QUEUE_OFFSET, 2, 0) / 32;
+    if (section_count != count) { differs("section_count", 0, section_count, count); return; }
+    k = get(mem + game_base + 0x5ac2c, 2, 0) / 32;
+    if (far_section != k) { differs("far_section", 0, far_section, k); return; }
+    k = get(mem + game_base + 0x0d512, 2, 1);
+    k = k < 0 ? -1 : k / 32;
+    if (opponent_section != k) { differs("opponent_section", 0, opponent_section, k); return; }
+    for (i = 0; i < count; i++) {
+        q = mem + queue_data + i * 32;
+        is_far = i >= far_section;
+        for (k = 0; k < LINES; k++) {
+            if (i == 1 && k < LEFT_POST && !had_near_lines) continue;    /* see hook() */
+            want = be32(q + k * 4);
+            if (want != NO_LINE) want = (want & 0xff000000) | ((want & 0xffffff) - line_data) / 2;
+            got = sections[i].line[k];
+            if (got != want) { differs("line", i * 100 + k, got, want); return; }
+            if (got == NO_LINE) continue;
+            line = LINE_AT(got);
+            p = mem + line_data + (got & 0xffff) * 2;
+            for (n = 0; n < 4 || line[n] != LINE_END; n++) {
+                if (line[n] == get(p + n * 2, 2, 1)) continue;
+                printf("section %d line %d: ", i, k);
+                differs("word", n, line[n], get(p + n * 2, 2, 1));
+                return;
+            }
+            if (get(p + n * 2, 2, 1) != LINE_END) { differs("end of line", i * 100 + k, n, 0); return; }
+        }
+        if (i == 0) {
+            if (sections[0].flags != q[30]) differs("flags", 0, sections[0].flags, q[30]);
+            continue;
+        }
+        if (sections[i].segment != q[28]) { differs("segment", i, sections[i].segment, q[28]); return; }
+        if (sections[i].flags != q[30]) { differs("flags", i, sections[i].flags, q[30]); return; }
+        if (is_far) continue;                   /* the rest is not set */
+        if (sections[i].colour != q[29]) { differs("colour", i, sections[i].colour, q[29]); return; }
+        if (sections[i].steering != q[31]) { differs("steering", i, sections[i].steering, q[31]); return; }
+    }
+}
+
+static void compare_view(void)
+{
+    uint32_t want;
+    int      x, y;
+
+    for (y = VIEW_HEIGHT - 1; y >= 0; y--)
+        for (x = 0; x < VIEW_WIDTH / 8; x++) {
+            want = eight_pixels(mem + view_data + y * 40 + x);
+            if (view[y * ROW_WORDS + x] == want) continue;
+            differs("pixels", y * 1000 + x * 8, view[y * ROW_WORDS + x], want);
+            return;
+        }
+}
+
 static void set_mask(int mask)
 {
     m68k_set_reg(M68K_REG_SR, (m68k_get_reg(NULL, M68K_REG_SR) & ~0x700) | mask);
@@ -189,7 +380,10 @@ static void set_mask(int mask)
 
 static void finish(void)
 {
-    compare();
+    if (current != PAINT) compare();
+    if (current == DISTANCE || current == BRIDGE) compare_far_points();
+    if (current == RENDER) compare_lines();
+    if (current == PAINT) compare_view();
     active = 0;
     set_mask(saved_mask);
 }
@@ -214,12 +408,16 @@ static void enter(int n)
         changed[i] = 1;
     }
     load_state(before);
+    if (n == BRIDGE || n == RENDER) load_far_points();
     event_count = position = 0;
     game_data = before;
     infinite_boost = be32(mem + infinite) != 0;
     cases[n].run(word(M68K_REG_D1) & 0xff);
     if (out_of_range() && ++errors < 4) printf("call %d: %s is out of range\n", calls, out_of_range());
     store_state(before);
+    if (n == SETUP) touch(0x003d6, 128);
+    if (n == SETUP) touch(0x0d3f8, 0x0d6d0 - 0x0d3f8);
+    if (n == BRIDGE) touch(0x10882, 0x3000);    /* the track data */
     for (i = 0; i < sizeof(fields) / sizeof(*fields); i++) touch(fields[i].offset, fields[i].bytes);
     touch(0x53ea2, 5);          /* the random numbers */
 }
@@ -271,6 +469,8 @@ static void hook(unsigned int pc)
     int      i;
 
     if (!active) {
+        if (case_at[pc] - 1 == RENDER && mem[game_base + 0x0d442]) return;     /* it does not draw */
+        if (case_at[pc] - 1 == SETUP && !mem[game_base + 0x0e32c]) return;    /* no track yet */
         if (case_at[pc]) enter(case_at[pc] - 1);
         return;
     }
@@ -278,7 +478,7 @@ static void hook(unsigned int pc)
         if (pc == over_yes || pc == replace_yes) { finish_part(1); return; }
         if (pc == over_no || pc == replace_no) { finish_part(0); return; }
     }
-    for (i = 0; i < DRAWINGS; i++) {
+    for (i = 0; i < DRAWINGS && current != PAINT; i++) {
         if (pc != drawings[i].entry) continue;
         check_event(i);
         return;
@@ -289,7 +489,32 @@ static void hook(unsigned int pc)
     }
     sp = m68k_get_reg(NULL, M68K_REG_SP);
     if (current == LOCATE) {
-        if (pc == frame_end && sp == return_sp - 4) finish();
+        if (pc != frame_end || sp != return_sp - 4) return;
+        finish();
+        if (!mem[game_base + 0x0d442]) enter(RENDER);
+        return;
+    }
+    if (current == RENDER) {
+        /*
+         * At the start of a segment the original can take a flag of the section
+         * behind the opponent from the wrong table. The port does not.
+         */
+        if (pc == render_depth_code) m68k_set_reg(M68K_REG_A1, queue_data);
+        if (pc != cases[PAINT].entry || sp != return_sp - 4) return;
+        finish();
+        /*
+         * If the car is on the first section of the view, the original leaves
+         * four lines of the nearest one as they were in an earlier frame, and
+         * may draw them. The port has no lines there.
+         */
+        for (i = 0; i < LEFT_POST && !had_near_lines; i++) put(mem + queue_data + 32 + i * 4, 4, (int) NO_LINE);
+        enter(PAINT);
+        return;
+    }
+    if (current == PAINT) {
+        if (pc != paint_end || sp != return_sp - 4) return;
+        finish();
+        if (return_to == RETURN_TO) return_now();
         return;
     }
     if (current != OVER && current != REPLACE && pc == return_to && sp == return_sp) finish();
@@ -312,6 +537,7 @@ static const struct { uint32_t offset; int size; } loose[] = {
 };
 
 static random_state seed;
+static uint32_t     prepare_drawing;
 static uint8_t     *game;
 
 static int random_word(void)
@@ -447,6 +673,18 @@ static void poke_race(void)
     poke(0x4953c, 1, 0);                    /* no network */
 }
 
+static void poke_bridge(void)
+{
+    poke(0x0e333, 1, random_word() & 7 ? 5 : random_word() & 7);
+    poke(0x0d41c, 1, 0x2e + random_word() % 13);
+    poke(0x0d41d, 1, 0x2e + random_word() % 13);
+    poke(0x0d43f, 1, random_word() & 1 ? 0x0c : 0);
+    /* Set, the far points of the bridge change too. A shorter track has none. */
+    poke(0x0d471, 1, game[0x0e31a] > 0x34 && random_word() & 1 ? 0x80 : 0);
+    poke(0x0d4a9, 1, 1 + random_word() % 12);
+    poke(0x0d4b0, 1, random_word() % 0xc0);
+}
+
 static void poke_fall(void)
 {
     if (random_word() & 3) poke(0x0d49c, 1, 0x80 | random_word());
@@ -515,6 +753,8 @@ static void run_random(const char *path)
         poke_race();
         poke_fall();
         call_case(REPLACE);
+        poke_bridge();
+        call_case(BRIDGE);
 
         /* Put the car near a segment, or sometimes anywhere. */
         segment = random_word() % game[0x0e31a];
@@ -534,13 +774,26 @@ static void run_random(const char *path)
             poke(k, 1, (game[k] & 0xf0) | "\0\1\3\4"[random_word() & 3]);
         }
         for (i = 0; i < 32; i++) poke(0x0dcc0 + i * 2, 2, i);
-        call_case(CAMERA);
+        call(prepare_drawing);                  /* CAMERA, then empty the list of lines */
         poke(0x0d442, 1, 1);                    /* framesToProcess: do not draw */
         if (random_word() & 7) poke_opponent(random_word() & 3 ? segment : random_word() % game[0x0e31a]);
         else poke(0x0e322, 1, 0);               /* no opponent */
         poke(0x4953c, 1, 0);                    /* no network */
         call_case(LOCATE);
+        poke(0x0d442, 1, 0);
+        if (game[0x0d41c] >= game[0x0e31a]) poke(0x0d41c, 1, segment);    /* left there by poke_bridge() */
+        call_case(RENDER);
         if (n % 4) continue;
+        poke(0x0e2d0, 1, random_word() & 1 ? 0x0b : 0);
+        poke(0x0e2cf, 1, random_word() % 11);
+        poke(0x0e32c, 1, 1 + random_word() % 99);
+        poke(0x0e32d, 1, 1 + random_word() % 99);
+        poke(0x50479, 1, random_word() % 12);
+        call_case(SETUP);
+        call_case(DISTANCE);
+        /* After random changes some segments may have no far points; put the real ones back. */
+        memcpy(mem + far_pointers, saved + far_pointers, 80 * 4);
+        memcpy(mem + far_data, saved + far_data, FAR_WORDS * 2);
         m68k_set_reg(M68K_REG_D1, random_word() % game[0x0e31a]);
         call_case(PLACE);
         call_case(OPPONENT);
@@ -565,9 +818,16 @@ int main(int argc, char **argv)
         for (n = 0; n < CASES; n++) {
             cases[n].entry = symbol(cases[n].name) + cases[n].skip;
             cases[n].calls = 0;
-            case_at[cases[n].entry] = n + 1;
+            if (n != PAINT) case_at[cases[n].entry] = n + 1;
         }
-        frame_end = symbol("processGameFrame.setupRendering");
+        frame_end = cases[RENDER].entry;
+        paint_end = symbol("lbC0569E2");
+        render_depth_code = symbol("calculateRenderDepth");
+        prepare_drawing = symbol("prepareFrameRendering");
+        far_data = symbol("segmentGeometryData");
+        far_pointers = symbol("segmentDataPointers");
+        line_data = symbol("lineDrawingBuffer");
+        queue_data = symbol("renderCommandQueue");
         for (n = 0; n < DRAWINGS; n++) drawings[n].entry = symbol(drawings[n].name);
         over_yes = symbol("lbC04EE34");
         over_no = symbol("continueGameLoop");

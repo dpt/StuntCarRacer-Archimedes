@@ -12,6 +12,7 @@ static inline int per_step(int v)
 }
 
 void update_game_physics(void);
+void calculate_matrices(void);
 
 /*
  * The height of the road, times 256, between points on its left and right edges,

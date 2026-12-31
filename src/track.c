@@ -12,8 +12,20 @@
 #define TRACK_OFFSETS    0x109a2
 #define SPECIAL_SEGMENTS 0x4cbc4
 
+#define DRAWBRIDGE_TRACK    5
+#define DRAWBRIDGE_FIRST    0x33        /* its segments */
+#define DRAWBRIDGE_LAST     0x37
+#define DRAWBRIDGE_APPROACH 0x30
+#define DRAWBRIDGE_GEOMETRY 0x5f
+#define DRAWBRIDGE_PERIOD   0xc0
+
+
+
 game_state     g;
-const uint8_t *game_data;
+uint8_t       *game_data;
+int16_t        far_points[FAR_WORDS];
+int            far_start[100], far_end;
+uint8_t        render_depth[100];
 
 static int geometry_offset(int index)
 {
@@ -77,7 +89,7 @@ void retreat_segment(void)
 }
 
 /* A height as stored: even points are on one edge of the road, odd on the other. */
-static int raw_point(int index)
+int raw_point(int index)
 {
     const uint8_t *p;
     int            v;
@@ -91,10 +103,30 @@ static int raw_point(int index)
     return (v << 1 & 0xe0) | (v & 0x0f) << 8;
 }
 
+/* Whether the track marks a cross-section, to be drawn at any distance. */
+int segment_point_is_kept(int number)
+{
+    const uint8_t *p;
+
+    p = geometry(g.primaryGeometryOffset);
+    return NEGATIVE(p[NEGATIVE(g.geometryFormatFlag) ? number * 2 : number]);
+}
+
 /* getTrackDataPoint */
 int track_point(int index)
 {
     return W(raw_point(index) + (index & 1 ? g.segmentBezierOffset2 : g.segmentBezierOffset1)) >> 5;
+}
+
+/* initializeSegmentFlags */
+void clear_segment_flags(void)
+{
+    int i;
+
+    for (i = 0; i < 32; i++) {
+        g.trackSegmentData[60 + i] = -0x8000;
+        g.segmentProcessedFlags[i * 2] = 0x80;
+    }
 }
 
 /* ---- Loading a track ---- */
@@ -229,4 +261,62 @@ void load_track(void)
     for (segment = 0; segment < g.trackFeatureCount; segment++) g.trackFeatureData[segment] = *p++;
     set_difficulty();
     set_opponent_limits();
+}
+
+/* ---- The drawbridge ---- */
+
+static int on_drawbridge(int segment)
+{
+    return segment >= DRAWBRIDGE_FIRST && segment <= DRAWBRIDGE_LAST;
+}
+
+static void set_far_heights(const uint8_t places[4], int height)
+{
+    int i;
+
+    for (i = 0; i < 4; i++) far_points[far_start[DRAWBRIDGE_FIRST] + places[i]] = height;
+}
+
+/*
+ * animateDrawBridge: raise and lower it while no car is near. Each half is a
+ * straight slope, and the two are mirror images. Returns 1 if it moved.
+ */
+int animate_drawbridge(void)
+{
+    static const uint8_t near[4] = { 3, 6, 38, 41 }, middle[4] = { 10, 13, 31, 34 };
+    uint8_t *p;
+    int      phase, step, height, from;
+
+    if (g.currentTrackID != DRAWBRIDGE_TRACK) return 0;
+    if (on_drawbridge(g.playerSegmentIndex) || on_drawbridge(g.opponentSegmentIndex)
+        || (g.drawBridgeActive && g.opponentSegmentIndex >= DRAWBRIDGE_APPROACH
+                && g.opponentSegmentIndex <= DRAWBRIDGE_LAST)) {
+        g.drawBridgeActive = 0x0c;
+        return 0;
+    }
+    g.drawBridgeActive = 0;
+    phase = LOW(g.drawBridgeAnimationPhase + g.framesSinceCopperlistUpdate);
+    if (phase >= DRAWBRIDGE_PERIOD) phase = 0;
+    g.drawBridgeAnimationPhase = phase;
+    phase -= DRAWBRIDGE_PERIOD / 2;
+    if (phase < 0) phase = ~phase;
+
+    step = phase * 5 + 0x80;
+    height = 0;
+    p = (uint8_t *) geometry(geometry_offset(DRAWBRIDGE_GEOMETRY));
+    for (from = 2; from <= 0x20; from += 2) {
+        if (from != 0x12) height += step;       /* where two segments meet, both have the point */
+        p[from] = p[0x46 - from] = height >> 8 | (from == 0x20 ? 0x80 : 0);
+        p[from + 1] = p[0x47 - from] = LOW(height);
+    }
+    g.segmentProgressDistance = height;
+    if (g.drawBridgeUpdateFlag) {
+        /* The original takes one byte from the wrong place. */
+        height = W(((p[0x10] << 8 | p[0x13]) & 0x7fff) + g.segmentInterpolationPoint1[DRAWBRIDGE_FIRST]);
+        set_far_heights(near, height);
+        height = W(((p[0x20] << 8 | p[0x21]) & 0x7fff) + g.segmentInterpolationPoint1[DRAWBRIDGE_FIRST + 1]);
+        set_far_heights(middle, height);
+    }
+    g.drawBridgeUpdateFlag = 0x80;
+    return 1;
 }

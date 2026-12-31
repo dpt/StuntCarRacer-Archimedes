@@ -1,6 +1,9 @@
 #ifndef RACE_H
 #define RACE_H
 
+/* Clear the state for a race; then place the opponent and the player. */
+void prepare_race(void);
+
 /*
  * Call these once for each picture, after the steps of the simulation. The
  * host puts the number of 50ths of a second since the last picture in

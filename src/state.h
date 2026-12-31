@@ -46,6 +46,7 @@
     X(B, cameraGridOffsetZHigh,          0x0d432, 1) \
     X(B, opponentSpeedFractional,       0x0d43c, 1) \
     X(B, fuelConsumptionTimer,           0x0d43d, 1) \
+    X(B, drawBridgeActive,               0x0d43f, 1) \
     X(B, restartTimerCountdown,          0x0d441, 1) \
     X(B, aiEnabled,                     0x0d444, 1) \
     X(B, boundaryCollisionDirectionFlag, 0x0d445, 1) \
@@ -67,6 +68,7 @@
     X(B, blinkCountdownTimer,           0x0d46c, 1) \
     X(B, frameBufferSyncMask,           0x0d46f, 1) \
     X(B, raceActiveFlag,                 0x0d470, 1) \
+    X(B, drawBridgeUpdateFlag,           0x0d471, 1) \
     X(B, frameProcessingFlag,            0x0d472, 1) \
     X(B, majorImpactCooldownTimer,      0x0d473, 1) \
     X(B, crashRecoveryTimer,             0x0d474, 1) \
@@ -97,9 +99,11 @@
     X(B, framesSinceCopperlistUpdate,   0x0d4a9, 1) \
     X(B, steepPitchFlag,                 0x0d4ab, 1) /* lbB00D4AB */ \
     X(B, raceCompletionState,           0x0d4af, 1) \
+    X(B, drawBridgeAnimationPhase,       0x0d4b0, 1) \
     X(B, displayFlags,                  0x0d4b1, 1) \
     X(B, raceWinnerBits,                0x0d4b2, 1) \
     X(B, raceOutcomeFlags,              0x0d4b4, 1) \
+    X(B, savedHoleRenderingPosition,     0x0d4b5, 1) \
     X(B, targetDamageLevel,             0x0d4b6, 1) \
     X(B, opponentAheadFlag,              0x0d4b8, 1) \
     X(B, curveSmoothingFlag,            0x0d4ba, 1) \
@@ -137,6 +141,7 @@
     X(W, raceStartRoll,                  0x0d500, 1) \
     X(W, segmentBezierOffset1,           0x0d50e, 1) \
     X(W, segmentBezierOffset2,           0x0d510, 1) \
+    X(W, previousSpeedBarLength,         0x0d520, 1) \
     X(W, lateralPositionOutOfBounds,     0x0d522, 1) \
     X(W, opponentRearDistance,          0x0d524, 1) /* lbB00D524 */ \
     X(U, visibilityAccumulator,          0x0d526, 1) \
@@ -213,7 +218,11 @@
     X(W, opponentGround,                0x0d686, 3) /* boundsMinX */ \
     X(W, trackCoordinatesX,             0x0d68e, 16) \
     X(W, trackCoordinatesY,             0x0d6ae, 16) \
+    X(B, segmentProcessedFlags,         0x0d6d0, 128) \
+    X(W, trackSegmentData,              0x0d770, 122) \
     X(W, opponentCorner,                0x0d864, 4) /* inputCoordX1 */ \
+    X(W, coordinateLookupTable,         0x0d8b0, 144) /* then transformedCoordinates1 and 2 */ \
+    X(W, transformedVertexBounds,       0x0d9f0, 144) \
     X(W, matrix,                         0x0db30, 36) /* lbL00DB30 */ \
     X(B, trackSegmentGrid,               0x0db80, 256) \
     X(U, debrisParticleYPositions,       0x0dcc0, 32) \
@@ -261,6 +270,8 @@
     X(B, aiLookAheadDistance,            0x555e0, 1) \
     X(B, aiCorneringSkill,               0x555e1, 1) \
     X(B, damageFrameLimit,               0x555e2, 1) \
+    X(L, savedRandomSeed1,               0x54fb8, 1) \
+    X(B, savedRandomSeed3,               0x54fbc, 1) \
     X(W, minBoundaryDistance,           0x557de, 1) \
     X(B, collisionSoundCooldown,         0x557e0, 1) \
     X(B, damageBarVerticalOffset,       0x57baa, 1)
@@ -275,6 +286,9 @@
 #define STATE_32(name)  int name[32];
 #define STATE_36(name)  int name[36];
 #define STATE_100(name) int name[100];
+#define STATE_122(name) int name[122];
+#define STATE_128(name) int name[128];
+#define STATE_144(name) int name[144];
 #define STATE_192(name) int name[192];
 #define STATE_256(name) int name[256];
 #define STATE_FIELD(kind, name, offset, count) STATE_##count(name)
@@ -285,7 +299,7 @@ typedef struct {
 } game_state;
 
 extern game_state     g;
-extern const uint8_t *game_data;        /* the original program's data */
+extern uint8_t       *game_data;        /* the original program's data; the drawbridge moves in it */
 
 #define W(x)       ((int16_t) (x))
 #define HIGH(x)    ((x) >> 8 & 0xff)

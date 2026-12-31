@@ -147,7 +147,7 @@ static void multiply_matrix(int first, int last, int step, int by)
 }
 
 /* calculateTransformMatrices. Entries are numbered in words from lbL00DB30. */
-static void calculate_matrices(void)
+void calculate_matrices(void)
 {
     int *m, sin_x, cos_x, sin_z, cos_z, angle;
 
