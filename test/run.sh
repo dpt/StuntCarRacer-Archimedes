@@ -14,7 +14,7 @@ compile() {
     test/$t.c "$@" $cpu $core -lz 2>&1 | grep -v 'ld: warning' || true
 }
 compile maths build/m68k/cpu.o src/maths.c
-compile races build/m68k-hook/cpu.o src/race.c src/scene.c src/paint.c src/opponent.c src/position.c src/input.c src/physics.c src/track.c src/maths.c
+compile races build/m68k-hook/cpu.o src/race.c src/scene.c src/paint.c src/picture.c src/cockpit.c src/opponent.c src/position.c src/input.c src/physics.c src/track.c src/maths.c
 compile track build/m68k/cpu.o src/track.c src/maths.c
 
 # One process for each race; each prints one line, or its differences.

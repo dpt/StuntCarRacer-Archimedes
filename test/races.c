@@ -15,11 +15,13 @@
 #endif
 #include "oracle.h"
 #include "compare.h"
+#include "../src/cockpit.h"
 #include "../src/display.h"
 #include "../src/input.h"
 #include "../src/opponent.h"
 #include "../src/paint.h"
 #include "../src/physics.h"
+#include "../src/picture.h"
 #include "../src/position.h"
 #include "../src/race.h"
 #include "../src/scene.h"
@@ -86,6 +88,20 @@ static const struct { uint32_t offset, size; const char *name; } scratch[] = {
     { 0x5b3da, 1, "segmentProcessedFlag" },
     { FAR_END, 4, "segmentDataWritePointer, compared as far_end" },
     { QUEUE_OFFSET, 2, "renderCommandQueueOffset, compared as section_count" },
+    { 0x00c60, 1, "grindSampleID" },
+    { 0x0d461, 1, "segmentPropertyFlags" },
+    { 0x0d448, 1, "segmentRepeatCounter" },
+    { 0x0d490, 1, "renderModeFlag" },
+    { 0x0d4d7, 1, "collisionImpactLevel" },
+    { 0x4b12e, 20, "text colours and position" },
+    { 0x57d75, 1, "lbB057D75" },
+    { 0x5b841, 1, "spriteUpdatePendingFlag" },
+    { 0x5ba66, 6, "renderGraphicsCurrentX and Y" },
+    { 0x5ba6c, 10, "the wheels, in graphicsRenderingParameters, but not their heights" },
+    { 0x5ba78, 46, "the same" },
+    { 0x5baa8, 36, "the same" },
+    { 0x5bcbc, 0xc0, "the wheels' sprites, in graphicsRenderingParameters" },
+    { 0x5bba6, 0x40, "where to draw the chains, in graphicsRenderingParameters" },
     { 0x5bbe4, 0x32, "where to draw the holes, in graphicsRenderingParameters" },
 };
 
@@ -172,11 +188,25 @@ static void run_paint(int d1)
     paint_scene(view);
 }
 
+/* The screen, starting as the original's fastRenderBuffer. */
+static uint32_t screen[PICTURE_HEIGHT * ROW_WORDS], screen_data;
+
+static void run_cockpit(int d1)
+{
+    int i;
+
+    (void) d1;
+    for (i = 0; i < PICTURE_HEIGHT * ROW_WORDS; i++) screen[i] = eight_pixels(mem + screen_data + i);
+    draw_cockpit(screen);
+}
+
+static void run_wheels(int d1)  { (void) d1; turn_wheels(); }
+
 static int answer;              /* of the parts of the main loop that decide */
 static void run_over(int d1)    { (void) d1; answer = race_over(); }
 static void run_replace(int d1) { (void) d1; answer = car_needs_replacing(); }
 
-enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, DAMAGE, TIMERS, OVER, REPLACE, SETUP, BRIDGE, DISTANCE, RENDER, PAINT, CASES };
+enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, DAMAGE, TIMERS, OVER, REPLACE, SETUP, BRIDGE, DISTANCE, RENDER, PAINT, COCKPIT, WHEELS, CASES };
 static struct {
     const char *name;
     int         skip;           /* bytes of the routine to leave out */
@@ -201,6 +231,8 @@ static struct {
     { "generateTrackSegmentData", 0, run_far, 0, 0 },
     { "processGameFrame.setupRendering", 0, run_render, 0, 0 },
     { "lbC0569AE", 0, run_paint, 0, 0 },                /* only after the one before */
+    { "lbC0569E2", 0, run_cockpit, 0, 0 },              /* the same */
+    { "updateWheelGraphics", 0, run_wheels, 0, 0 },
 };
 
 /*
@@ -373,6 +405,22 @@ static void compare_view(void)
         }
 }
 
+/* The part that copyFastRenderBuffer copies. */
+static void compare_screen(void)
+{
+    uint32_t want;
+    int      x, y;
+
+    for (y = VIEW_Y; y < WHEEL_BOTTOM; y++)
+        for (x = VIEW_X / 8; x < (VIEW_X + VIEW_WIDTH) / 8; x++) {
+            if (y >= VIEW_Y + VIEW_HEIGHT && x >= (VIEW_X + WHEEL_WIDTH) / 8 && x < (VIEW_X + VIEW_WIDTH - WHEEL_WIDTH) / 8) continue;
+            want = eight_pixels(mem + screen_data + y * 40 + x);
+            if (screen[y * ROW_WORDS + x] == want) continue;
+            differs("screen", y * 1000 + x * 8, screen[y * ROW_WORDS + x], want);
+            return;
+        }
+}
+
 static void set_mask(int mask)
 {
     m68k_set_reg(M68K_REG_SR, (m68k_get_reg(NULL, M68K_REG_SR) & ~0x700) | mask);
@@ -380,10 +428,15 @@ static void set_mask(int mask)
 
 static void finish(void)
 {
+    if (current == COCKPIT) {   /* used here for something else, and not needed again */
+        before[0x0d4a7] = mem[game_base + 0x0d4a7];
+        touch(0x0d4a7, 1);
+    }
     if (current != PAINT) compare();
     if (current == DISTANCE || current == BRIDGE) compare_far_points();
     if (current == RENDER) compare_lines();
     if (current == PAINT) compare_view();
+    if (current == COCKPIT) compare_screen();
     active = 0;
     set_mask(saved_mask);
 }
@@ -480,6 +533,7 @@ static void hook(unsigned int pc)
     }
     for (i = 0; i < DRAWINGS && current != PAINT; i++) {
         if (pc != drawings[i].entry) continue;
+        if (current == COCKPIT && i != SAMPLE) return;  /* its pixels are compared */
         check_event(i);
         return;
     }
@@ -514,7 +568,7 @@ static void hook(unsigned int pc)
     if (current == PAINT) {
         if (pc != paint_end || sp != return_sp - 4) return;
         finish();
-        if (return_to == RETURN_TO) return_now();
+        enter(COCKPIT);
         return;
     }
     if (current != OVER && current != REPLACE && pc == return_to && sp == return_sp) finish();
@@ -693,6 +747,43 @@ static void poke_fall(void)
     poke(0x0d5d0, 2, random_edge(0x200));
 }
 
+/* Dust in the air, the chains, any wheels and a message or none. */
+static void poke_cockpit(void)
+{
+    static const uint8_t messages[] = { 0x00, 2, 0x08, 4, 0x1c, 4, 0x2c, 4, 0x3c, 4, 0x4c, 2, 0x54, 4 };
+    int i;
+
+    poke(0x0d49c, 1, random_word() & 1 ? 0x80 : 0);
+    poke(0x0d4df, 1, random_word() & 1 ? 0 : random_word());
+    poke(0x0d47e, 1, random_word() & 7 ? 0x80 : 0);
+    poke(0x0d4da, 1, random_word() & 1 ? 0 : random_word());
+    poke(0x0d5a2, 1, random_word() & 1 ? 0 : 2);
+    poke(0x0d65c, 1, random_word() & 7 ? random_word() & 0x3f : random_word());
+    poke(0x0d4ac, 1, random_word());
+    poke(0x539b7, 1, random_word() % 7);
+    for (i = 0; i < 32; i++) {
+        poke(0x0dc80 + i * 2, 2, random_word() & 7 ? random_word() & 0xff : random_word());
+        poke(0x0dcc0 + i * 2, 2, random_word() & 7 ? random_word() & 0x7f : random_word());
+        poke(0x0dd00 + i * 2, 2, random_word() % 17 - 8);
+        poke(0x0dd40 + i * 2, 2, random_word() % 33 - 16);
+    }
+    poke(0x0d4ea, 1, random_word() & 1 ? 0x60 : random_word() % 0xb1);
+    poke(0x0d4e9, 1, random_word() & 31);
+    for (i = 0; i < 2; i++) poke(0x0d614 + i * 2, 2, (random_word() & 0xfff) - 0x200);
+    poke(0x0d4dd, 1, random_word() & 1 ? 0xba : 0x92);
+    poke(0x0d4db, 1, random_word() % 3);
+    poke(0x0d469, 1, random_word() % 3);
+    poke(0x0d462, 1, random_word() & 0x80);
+    i = random_word() % 7;
+    poke(0x4ff5b, 1, messages[i * 2]);
+    poke(0x4ff5a, 1, messages[i * 2 + 1]);
+    poke(0x0d48e, 1, random_word() & 0x80);
+    poke(0x0d46c, 1, random_word() & 1 ? random_word() & 7 : random_word());
+    poke(0x0d488, 1, random_word() & 1);
+    poke(0x0d4a4, 1, random_word() & 7 ? 0 : 0x80);
+    poke(0x0d472, 1, random_word() & 7 ? 0x80 : 0);
+}
+
 static void call_case(int n)
 {
     call(cases[n].entry);
@@ -782,7 +873,12 @@ static void run_random(const char *path)
         call_case(LOCATE);
         poke(0x0d442, 1, 0);
         if (game[0x0d41c] >= game[0x0e31a]) poke(0x0d41c, 1, segment);    /* left there by poke_bridge() */
+        poke_cockpit();
         call_case(RENDER);
+        poke(0x0d4e3, 1, random_word());
+        poke(0x0d560, 2, random_word());
+        poke(0x0d630, 2, random_word());
+        call_case(WHEELS);
         if (n % 4) continue;
         poke(0x0e2d0, 1, random_word() & 1 ? 0x0b : 0);
         poke(0x0e2cf, 1, random_word() % 11);
@@ -815,10 +911,13 @@ int main(int argc, char **argv)
         memset(written, 1, sizeof(written));
         start("data/StuntCarRacer.slave", "data/game.decrypted");
         maths_init(mem + game_base);
+        game_data = mem + game_base;
+        load_graphics();
+        screen_data = symbol("fastRenderBuffer");
         for (n = 0; n < CASES; n++) {
             cases[n].entry = symbol(cases[n].name) + cases[n].skip;
             cases[n].calls = 0;
-            if (n != PAINT) case_at[cases[n].entry] = n + 1;
+            if (n != PAINT && n != COCKPIT) case_at[cases[n].entry] = n + 1;
         }
         frame_end = cases[RENDER].entry;
         paint_end = symbol("lbC0569E2");

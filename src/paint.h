@@ -6,9 +6,6 @@
 
 #include <stdint.h>
 
-/* A picture has 320 pixels to a row, eight to a word, the leftmost lowest. */
-#define ROW_WORDS 40
-
-void paint_scene(uint32_t *view);       /* after build_scene(); view is its top left */
+void paint_scene(uint32_t *view);       /* after build_scene(); view is its top left, in a picture */
 
 #endif

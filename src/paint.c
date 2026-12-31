@@ -4,6 +4,7 @@
  */
 #include "maths.h"
 #include "paint.h"
+#include "picture.h"
 #include "scene.h"
 #include "state.h"
 

@@ -20,8 +20,10 @@
  * Vectors are in the order x, y, z.
  */
 #define STATE(X) \
+    X(U, sampleGrindPeriod,              0x0cfe2, 1) \
     X(B, sampleImpactVolume,             0x0d005, 1) \
     X(B, audioSample4Volume,            0x0d015, 1) \
+    X(U, sampleGroundCollisionPeriod,    0x0d032, 1) \
     X(B, gasInputIntensityValue,         0x0d3fa, 1) \
     X(B, gasInputAccumulatorValue,       0x0d3fb, 1) \
     X(B, aiBaseSpeedHigh,               0x0d3fc, 1) \
@@ -64,6 +66,7 @@
     X(B, renderingLoopIndex,             0x0d460, 1) \
     X(B, boostActiveFlag,                0x0d462, 1) \
     X(B, wheelOutOfLateralBoundsFlag,    0x0d465, 1) \
+    X(B, flameAnimationFrame,            0x0d469, 1) \
     X(B, trackModeParameter,             0x0d46a, 1) \
     X(B, blinkCountdownTimer,           0x0d46c, 1) \
     X(B, frameBufferSyncMask,           0x0d46f, 1) \
@@ -93,11 +96,13 @@
     X(B, prevTrackProgressionOffset,     0x0d49f, 1) \
     X(B, playerLateralPosition,          0x0d4a1, 1) \
     X(B, segmentDataIndexScaled,         0x0d4a3, 1) \
+    X(B, pauseState,                     0x0d4a4, 1) \
     X(B, opponentRearSegment,           0x0d4a6, 1) /* lbB00D4A6 */ \
     X(B, opponentTargetLateralPosition, 0x0d4a7, 1) \
     X(B, accelerationStateFlag,          0x0d4a8, 1) \
     X(B, framesSinceCopperlistUpdate,   0x0d4a9, 1) \
     X(B, steepPitchFlag,                 0x0d4ab, 1) /* lbB00D4AB */ \
+    X(B, frameCounter,                   0x0d4ac, 1) \
     X(B, raceCompletionState,           0x0d4af, 1) \
     X(B, drawBridgeAnimationPhase,       0x0d4b0, 1) \
     X(B, displayFlags,                  0x0d4b1, 1) \
@@ -125,10 +130,12 @@
     X(B, segmentBaseSteeringOffset,      0x0d4d4, 1) \
     X(B, segmentOrientationAlternate,    0x0d4d9, 1) \
     X(B, wheelBouncePhaseAccumulator,    0x0d4da, 1) \
+    X(B, wheelRotationFrame,             0x0d4db, 1) \
     X(B, segmentAlternateFlag,           0x0d4dc, 1) \
     X(B, wheelBaseHeight,               0x0d4dd, 1) \
     X(B, raceStartTimer,                 0x0d4df, 1) \
     X(B, trackSideIndicator,             0x0d4e1, 1) \
+    X(B, wheelAnimationAccumulator,      0x0d4e3, 1) \
     X(B, chainLiftVelocity,              0x0d4e9, 1) \
     X(B, chainVerticalPosition,          0x0d4ea, 1) \
     X(B, opponentCollisionActive,       0x0d4eb, 1) \
@@ -225,7 +232,10 @@
     X(W, transformedVertexBounds,       0x0d9f0, 144) \
     X(W, matrix,                         0x0db30, 36) /* lbL00DB30 */ \
     X(B, trackSegmentGrid,               0x0db80, 256) \
+    X(U, debrisParticleXPositions,       0x0dc80, 32) \
     X(U, debrisParticleYPositions,       0x0dcc0, 32) \
+    X(W, debrisParticleXVelocities,      0x0dd00, 32) \
+    X(W, debrisParticleYVelocities,      0x0dd40, 32) \
     X(B, segmentGeometryIndices,         0x0ddc0, 100) \
     X(B, segmentAlternateGeometryIndices, 0x0de24, 100) \
     X(B, trackSegmentCoordinates,        0x0de88, 100) \
@@ -267,6 +277,7 @@
     X(B, raceRecordName,                0x50555, 12) /* in menuTextStrings */ \
     X(B, creakingSoundCooldownTimer,    0x52fdb, 1) \
     X(B, impactSoundCooldownTimer,       0x539b6, 1) \
+    X(B, grindSoundCooldownTimer,        0x539b7, 1) \
     X(B, aiLookAheadDistance,            0x555e0, 1) \
     X(B, aiCorneringSkill,               0x555e1, 1) \
     X(B, damageFrameLimit,               0x555e2, 1) \
@@ -274,7 +285,9 @@
     X(B, savedRandomSeed3,               0x54fbc, 1) \
     X(W, minBoundaryDistance,           0x557de, 1) \
     X(B, collisionSoundCooldown,         0x557e0, 1) \
-    X(B, damageBarVerticalOffset,       0x57baa, 1)
+    X(B, damageBarVerticalOffset,       0x57baa, 1) \
+    X(W, rightWheelHeight,               0x5ba76, 1) \
+    X(W, leftWheelHeight,                0x5baa6, 1)
 
 #define STATE_1(name)   int name;
 #define STATE_2(name)   int name[2];

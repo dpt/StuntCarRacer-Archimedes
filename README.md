@@ -10,7 +10,7 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Data extraction: works with the original PAL disk. The Quartex route is tested only with a synthetic disk.
 - 68000 reference: runs the original game on the Mac, including all eight tracks and a league race.
 - Game code: maths, random numbers, track loading, the player's controls, car physics and position on the track, the engine's pitch, the opponent, collisions between the cars, damage, lap times and the end of a race are translated and match the original.
-- Drawing: the view of the road, horizon, mountains and the opponent's car matches the original pixel for pixel. The cockpit, wheels, dust, chains, text, track preview and menus are still to do.
+- Drawing: the view of the road and everything in front of it (dust, sparks, the car, wheels, flames, chains and messages) match the original pixel for pixel. The strips of tyre that the Amiga shows as hardware sprites are only checked by eye. The dashboard's instruments, track preview and menus are still to do.
 
 ## The reference
 
@@ -29,7 +29,7 @@ Then:
 
 `symbols.py` matches every source instruction with the slave, so it also proves that the two agree. Commit `aac267a` is version 1.1; later source adds Enhanced Graphics.
 
-`test/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. `test/races.c` runs the C version beside the original in nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables, and every pixel of the view. `test/one.sh STEPS FILE...` is a quicker version for some of the files.
+`test/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. `test/races.c` runs the C version beside the original in nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables, and every pixel of the view and of the car in front of it. `test/one.sh STEPS FILE...` is a quicker version for some of the files.
 
 `build/ref` plays a script of joystick and key presses and saves screenshots or memory. `ref/scenarios.py` writes ten such scripts. `ref/layout.txt` lists every data block and how the program used it in those runs; "unused" means only that these runs did not reach it.
 
