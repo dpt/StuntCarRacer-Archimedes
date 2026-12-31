@@ -6,6 +6,7 @@
 #define SCENE_H
 
 #include <stdint.h>
+#include "state.h"
 
 #define VIEW_WIDTH  256
 #define VIEW_HEIGHT 128
@@ -16,39 +17,15 @@
  * from the bottom up, and LINE_END.
  */
 #define NO_LINE       0x80000000u
-#define LINE_AT(line) (line_buffer + ((line) & 0xffff))
+#define LINE_AT(g, line) ((g)->line_buffer + ((line) & 0xffff))
 #define LINE_OUTSIDE  0x80              /* with an outcode */
 #define LINE_SWAPPED  0x40              /* its first end is the upper one */
 #define LINE_END      (-0x8000)
 
-/* No new lines once the buffer holds this many words, as in the original. */
-#define LINE_WORDS 5000
-
-enum { LEFT, RIGHT, LEFT_GROUND, RIGHT_GROUND, LEFT_POST, RIGHT_POST, CROSS, LINES };
-
-/* The road from one cross-section to the next; the posts and CROSS are at its far end. */
-typedef struct {
-    uint32_t line[LINES];
-    uint8_t  segment, colour, flags, steering;
-} road_section;
-
-#define MAX_SECTIONS 52                 /* renderCommandQueue */
-#define LAST_SECTION 47                 /* stop adding here */
-
-extern road_section sections[MAX_SECTIONS];
-extern int          section_count;      /* renderCommandQueueOffset / 32 */
-extern int          far_section;        /* farSegmentQueueOffset / 32 */
-extern int          opponent_section;   /* opponentSegmentQueueOffset / 32, or -1 */
-extern int16_t      line_buffer[];
-extern int          line_end;
-
-#define OPPONENT_LINES 36
-extern uint32_t     opponent_lines[OPPONENT_LINES];
-
-void     build_far_points(void);        /* once for each track */
-void     build_scene(void);
-void     build_opponent(void);          /* sets opponent_lines */
-void     roll_point(int point);
-uint32_t draw_line(int from, int to, int whole_height);
+void     build_far_points(game_state *g); /* once for each track */
+void     build_scene(game_state *g);
+void     build_opponent(game_state *g); /* sets opponent_lines */
+void     roll_point(game_state *g, int point);
+uint32_t draw_line(game_state *g, int from, int to, int whole_height);
 
 #endif

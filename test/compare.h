@@ -1,6 +1,9 @@
 /* Copy the simulation's state to and from the original's memory. */
 #include "../src/state.h"
 
+/* The game that the tests use now; there are two, which take turns. */
+static game_state games[2], *g = games;
+
 static const struct { const char *name; uint32_t offset, bytes; } fields[] = {
 #define SIZE_B 1
 #define SIZE_W 2
@@ -28,10 +31,11 @@ static void load_state(const uint8_t *data)
 
 #define LOAD(kind, name, offset, count) \
     for (i = 0; i < count; i++) \
-        ((int *) &g.name)[i] = get(data + offset + i * SIZE_##kind, SIZE_##kind, *#kind == 'W');
+        ((int *) &g->name)[i] = get(data + offset + i * SIZE_##kind, SIZE_##kind, *#kind == 'W');
     STATE(LOAD)
-    g.random.high = be32(data + 0x53ea2);
-    g.random.low = data[0x53ea6];
+    g->random.high = be32(data + 0x53ea2);
+    g->random.low = data[0x53ea6];
+    memcpy(g->drawbridge, data + DRAWBRIDGE_HEIGHTS, sizeof(g->drawbridge));
 }
 
 static void store_state(uint8_t *data)
@@ -40,10 +44,11 @@ static void store_state(uint8_t *data)
 
 #define STORE(kind, name, offset, count) \
     for (i = 0; i < count; i++) \
-        put(data + offset + i * SIZE_##kind, SIZE_##kind, ((int *) &g.name)[i]);
+        put(data + offset + i * SIZE_##kind, SIZE_##kind, ((int *) &g->name)[i]);
     STATE(STORE)
-    put(data + 0x53ea2, 4, g.random.high);
-    data[0x53ea6] = g.random.low;
+    put(data + 0x53ea2, 4, g->random.high);
+    data[0x53ea6] = g->random.low;
+    memcpy(data + DRAWBRIDGE_HEIGHTS, g->drawbridge, sizeof(g->drawbridge));
 }
 
 /* A variable that its type in the original could not hold, or NULL. */
@@ -54,7 +59,7 @@ static const char *out_of_range(void)
 
 #define CHECK(kind, name, offset, count) \
     for (i = 0; i < count; i++) { \
-        v = ((int *) &g.name)[i]; \
+        v = ((int *) &g->name)[i]; \
         put(bytes, SIZE_##kind, v); \
         if (get(bytes, SIZE_##kind, *#kind == 'W') != v) return #name; \
     }

@@ -12,6 +12,10 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Game code: maths, random numbers, track loading, the player's controls, car physics and position on the track, the engine's pitch, the opponent, collisions between the cars, damage, lap times and the end of a race are translated and match the original.
 - Drawing: the view of the road and everything in front of it (dust, sparks, the car, wheels, flames, chains and messages) match the original pixel for pixel. The strips of tyre that the Amiga shows as hardware sprites are only checked by eye. The dashboard's instruments, track preview and menus are still to do.
 
+## The code
+
+`src/` is the game, without any part of a machine. `game_state` in `src/state.h` holds everything that belongs to one game, and each routine takes a pointer to it, so several games can run in one program. They share the original's data and the tables made from it, which do not change. A host calls `maths_init()` and `load_graphics()` once, then `init_game()` for each game, and supplies the routines in `src/display.h` and `play_sample()`.
+
 ## The reference
 
 The port is checked against the original program, which runs under the Musashi 68000 emulator. Put these in `data/`, which git ignores:

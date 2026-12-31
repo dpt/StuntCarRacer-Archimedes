@@ -17,6 +17,15 @@ compile maths build/m68k/cpu.o src/maths.c
 compile races build/m68k-hook/cpu.o src/race.c src/scene.c src/paint.c src/picture.c src/cockpit.c src/opponent.c src/position.c src/input.c src/physics.c src/track.c src/maths.c
 compile track build/m68k/cpu.o src/track.c src/maths.c
 
+# Several games can exist at once, so only what they share may be outside
+# game_state: tables that do not change once made.
+for f in src/*.c; do
+  cc -c -o build/shared.o $f
+  nm -m build/shared.o | grep -E '__data|__bss|\(common\)|__common' | grep -v 'ltmp' | sed 's/.* _//'
+done | sort > build/shared.txt
+printf '%s\n' angle_table background game_data graphics magnitude_table sheet sine_table spread |
+  diff - build/shared.txt || { echo "variables outside game_state"; exit 1; }
+
 # One process for each race; each prints one line, or its differences.
 pids=
 build/test-maths & pids="$pids $!"

@@ -106,17 +106,18 @@ static const struct { uint32_t offset, size; const char *name; } scratch[] = {
 };
 
 /* The number is D1 on entry. */
-static void run_physics(int d1) { (void) d1; update_game_physics(); }
-static void run_camera(int d1)  { (void) d1; calculate_camera_transform(); }
-static void run_locate(int d1)  { (void) d1; update_opponent(locate_player()); }
-static void run_opponent(int d1) { (void) d1; place_opponent(); }
-static void run_grid(int d1)    { (void) d1; build_segment_grid(); }
-static void run_input(int d1)   { (void) d1; process_player_input(); }
-static void run_pitch(int d1)   { (void) d1; update_engine_pitch(); }
-static void run_damage(int d1)  { (void) d1; update_damage(); }
-static void run_timers(int d1)  { (void) d1; update_timers(); }
+static void run_physics(int d1) { (void) d1; update_game_physics(g); }
+static void run_camera(int d1)  { (void) d1; calculate_camera_transform(g); }
+static void run_locate(int d1)  { (void) d1; update_opponent(g, locate_player(g)); }
+static void run_opponent(int d1) { (void) d1; place_opponent(g); }
+static void run_player(int d1)  { place_player(g, d1); }
+static void run_grid(int d1)    { (void) d1; build_segment_grid(g); }
+static void run_input(int d1)   { (void) d1; process_player_input(g); }
+static void run_pitch(int d1)   { (void) d1; update_engine_pitch(g); }
+static void run_damage(int d1)  { (void) d1; update_damage(g); }
+static void run_timers(int d1)  { (void) d1; update_timers(g); }
 
-static void run_bridge(int d1)  { (void) d1; animate_drawbridge(); }
+static void run_bridge(int d1)  { (void) d1; animate_drawbridge(g); }
 
 /* The original also clears bytes that the port does not have. */
 static uint8_t  before[GAME_SIZE];
@@ -125,7 +126,7 @@ static void run_setup(int d1)
     const uint8_t *p;
 
     (void) d1;
-    prepare_race();
+    prepare_race(g);
     p = before + 0x1176c + before[0x0e2d0];
     memset(before + 0x0d3f8, 0, 0x0d6d0 - 0x0d3f8);
     memcpy(before + 0x0d3f8, p, 11);
@@ -148,19 +149,19 @@ static void load_far_points(void)
 {
     int i;
 
-    for (i = 0; i < FAR_WORDS; i++) far_points[i] = get(mem + far_data + i * 2, 2, 1);
-    for (i = 0; i < 80; i++) far_start[i] = far_place(i);
-    far_end = (be32(mem + game_base + FAR_END) - far_data) / 2;
-    memcpy(render_depth, mem + game_base + 0x57770, sizeof(render_depth));
+    for (i = 0; i < FAR_WORDS; i++) g->far_points[i] = get(mem + far_data + i * 2, 2, 1);
+    for (i = 0; i < 80; i++) g->far_start[i] = far_place(i);
+    g->far_end = (be32(mem + game_base + FAR_END) - far_data) / 2;
+    memcpy(g->render_depth, mem + game_base + 0x57770, sizeof(g->render_depth));
 }
 
-static void run_far(int d1)     { (void) d1; build_far_points(); }
+static void run_far(int d1)     { (void) d1; build_far_points(g); }
 
 static void run_render(int d1)
 {
     (void) d1;
-    had_near_lines = g.renderingLoopIndex != 0;
-    build_scene();
+    had_near_lines = g->renderingLoopIndex != 0;
+    build_scene(g);
 }
 
 /* The view, in which the original has a bit of each pixel in each of four planes. */
@@ -185,7 +186,7 @@ static void run_paint(int d1)
     view_data = be32(mem + game_base + 0x5be90);        /* viewportTopAddress */
     for (y = 0; y < VIEW_HEIGHT; y++)
         for (x = 0; x < VIEW_WIDTH / 8; x++) view[y * ROW_WORDS + x] = eight_pixels(mem + view_data + y * 40 + x);
-    paint_scene(view);
+    paint_scene(g, view);
 }
 
 /* The screen, starting as the original's fastRenderBuffer. */
@@ -197,14 +198,14 @@ static void run_cockpit(int d1)
 
     (void) d1;
     for (i = 0; i < PICTURE_HEIGHT * ROW_WORDS; i++) screen[i] = eight_pixels(mem + screen_data + i);
-    draw_cockpit(screen);
+    draw_cockpit(g, screen);
 }
 
-static void run_wheels(int d1)  { (void) d1; turn_wheels(); }
+static void run_wheels(int d1)  { (void) d1; turn_wheels(g); }
 
 static int answer;              /* of the parts of the main loop that decide */
-static void run_over(int d1)    { (void) d1; answer = race_over(); }
-static void run_replace(int d1) { (void) d1; answer = car_needs_replacing(); }
+static void run_over(int d1)    { (void) d1; answer = race_over(g); }
+static void run_replace(int d1) { (void) d1; answer = car_needs_replacing(g); }
 
 enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, DAMAGE, TIMERS, OVER, REPLACE, SETUP, BRIDGE, DISTANCE, RENDER, PAINT, COCKPIT, WHEELS, CASES };
 static struct {
@@ -217,7 +218,7 @@ static struct {
     { "updateGamePhysics", 0, run_physics, 0, 0 },
     { "calculateCameraTransform", 0, run_camera, 0, 0 },
     { "processGameFrame", 6, run_locate, 0, 0 },        /* after prepareFrameRendering */
-    { "initializePlayerAtSegment", 0, place_player, 0, 0 },
+    { "initializePlayerAtSegment", 0, run_player, 0, 0 },
     { "initializeLookupTables", 0, run_grid, 0, 0 },
     { "processPlayerInput", 6, run_input, 0, 0 },       /* after readControllerInput */
     { "updateEngineAudioPitch", 0, run_pitch, 0, 0 },
@@ -263,18 +264,24 @@ static void event(int e)
     events[event_count++] = e;
 }
 
-void play_sample(int number)                        { event(EVENT(SAMPLE, 0, 0, number)); }
-void draw_crack(int x, int y, int colour)           { event(EVENT(CRACK, x, y, colour)); }
-void draw_hole(int n, int is_new)                   { event(EVENT(HOLE, 0, is_new, n)); }
-void draw_lap_time(int slot, int row, int hundredths) { event(EVENT(LAP_TIME, slot, row, hundredths)); }
-void draw_lap_number(int lap)                       { event(EVENT(LAP_NUMBER, 0, 0, lap)); }
-void draw_icon(int icon)                            { event(EVENT(ICON, 0, 0, icon)); }
+static void check_game(const game_state *from)
+{
+    if (from != g) die("wrong game");
+}
 
-int damage_bar_solid(int x, int y)
+void play_sample(game_state *from, int number) { check_game(from); event(EVENT(SAMPLE, 0, 0, number)); }
+void draw_crack(game_state *from, int x, int y, int colour) { check_game(from); event(EVENT(CRACK, x, y, colour)); }
+void draw_hole(game_state *from, int n, int is_new) { check_game(from); event(EVENT(HOLE, 0, is_new, n)); }
+void draw_lap_time(game_state *from, int slot, int row, int hundredths) { check_game(from); event(EVENT(LAP_TIME, slot, row, hundredths)); }
+void draw_lap_number(game_state *from, int lap) { check_game(from); event(EVENT(LAP_NUMBER, 0, 0, lap)); }
+void draw_icon(game_state *from, int icon) { check_game(from); event(EVENT(ICON, 0, 0, icon)); }
+
+int damage_bar_solid(game_state *from, int x, int y)
 {
     const uint8_t *p;
     int            plane;
 
+    check_game(from);
     p = mem + be32(mem + game_base + 0x5be84) + y * 40 + x / 8;
     for (plane = 0; plane < 4; plane++)
         if (p[plane * 8000] & 0x80 >> (x & 7)) return 1;
@@ -330,17 +337,17 @@ static void compare_far_points(void)
 
     end = (be32(mem + game_base + FAR_END) - far_data) / 2;
     if (end < 0 || end > FAR_WORDS) return;             /* no track yet */
-    if (far_end != end) { differs("far_end", 0, far_end, end); return; }
-    for (i = 0; i < g.numTrackSegments; i++)
-        if (far_start[i] != far_place(i)) { differs("far_start", i, far_start[i], far_place(i)); return; }
+    if (g->far_end != end) { differs("far_end", 0, g->far_end, end); return; }
+    for (i = 0; i < g->numTrackSegments; i++)
+        if (g->far_start[i] != far_place(i)) { differs("far_start", i, g->far_start[i], far_place(i)); return; }
     for (i = 0; i < end; i++)
-        if (far_points[i] != get(mem + far_data + i * 2, 2, 1)) {
-            differs("far point", i, far_points[i], get(mem + far_data + i * 2, 2, 1));
+        if (g->far_points[i] != get(mem + far_data + i * 2, 2, 1)) {
+            differs("far point", i, g->far_points[i], get(mem + far_data + i * 2, 2, 1));
             return;
         }
-    for (i = 0; i < g.numTrackSegments; i++)
-        if (render_depth[i] != mem[game_base + 0x57770 + i]) {
-            differs("render_depth", i, render_depth[i], mem[game_base + 0x57770 + i]);
+    for (i = 0; i < g->numTrackSegments; i++)
+        if (g->render_depth[i] != mem[game_base + 0x57770 + i]) {
+            differs("render_depth", i, g->render_depth[i], mem[game_base + 0x57770 + i]);
             return;
         }
 }
@@ -353,23 +360,23 @@ static void compare_lines(void)
     int            count, i, k, n, is_far;
 
     count = get(mem + game_base + QUEUE_OFFSET, 2, 0) / 32;
-    if (section_count != count) { differs("section_count", 0, section_count, count); return; }
+    if (g->section_count != count) { differs("section_count", 0, g->section_count, count); return; }
     k = get(mem + game_base + 0x5ac2c, 2, 0) / 32;
-    if (far_section != k) { differs("far_section", 0, far_section, k); return; }
+    if (g->far_section != k) { differs("far_section", 0, g->far_section, k); return; }
     k = get(mem + game_base + 0x0d512, 2, 1);
     k = k < 0 ? -1 : k / 32;
-    if (opponent_section != k) { differs("opponent_section", 0, opponent_section, k); return; }
+    if (g->opponent_section != k) { differs("opponent_section", 0, g->opponent_section, k); return; }
     for (i = 0; i < count; i++) {
         q = mem + queue_data + i * 32;
-        is_far = i >= far_section;
+        is_far = i >= g->far_section;
         for (k = 0; k < LINES; k++) {
             if (i == 1 && k < LEFT_POST && !had_near_lines) continue;    /* see hook() */
             want = be32(q + k * 4);
             if (want != NO_LINE) want = (want & 0xff000000) | ((want & 0xffffff) - line_data) / 2;
-            got = sections[i].line[k];
+            got = g->sections[i].line[k];
             if (got != want) { differs("line", i * 100 + k, got, want); return; }
             if (got == NO_LINE) continue;
-            line = LINE_AT(got);
+            line = LINE_AT(g, got);
             p = mem + line_data + (got & 0xffff) * 2;
             for (n = 0; n < 4 || line[n] != LINE_END; n++) {
                 if (line[n] == get(p + n * 2, 2, 1)) continue;
@@ -380,14 +387,14 @@ static void compare_lines(void)
             if (get(p + n * 2, 2, 1) != LINE_END) { differs("end of line", i * 100 + k, n, 0); return; }
         }
         if (i == 0) {
-            if (sections[0].flags != q[30]) differs("flags", 0, sections[0].flags, q[30]);
+            if (g->sections[0].flags != q[30]) differs("flags", 0, g->sections[0].flags, q[30]);
             continue;
         }
-        if (sections[i].segment != q[28]) { differs("segment", i, sections[i].segment, q[28]); return; }
-        if (sections[i].flags != q[30]) { differs("flags", i, sections[i].flags, q[30]); return; }
+        if (g->sections[i].segment != q[28]) { differs("segment", i, g->sections[i].segment, q[28]); return; }
+        if (g->sections[i].flags != q[30]) { differs("flags", i, g->sections[i].flags, q[30]); return; }
         if (is_far) continue;                   /* the rest is not set */
-        if (sections[i].colour != q[29]) { differs("colour", i, sections[i].colour, q[29]); return; }
-        if (sections[i].steering != q[31]) { differs("steering", i, sections[i].steering, q[31]); return; }
+        if (g->sections[i].colour != q[29]) { differs("colour", i, g->sections[i].colour, q[29]); return; }
+        if (g->sections[i].steering != q[31]) { differs("steering", i, g->sections[i].steering, q[31]); return; }
     }
 }
 
@@ -460,11 +467,12 @@ static void enter(int n)
         written[i] = 0;
         changed[i] = 1;
     }
+    if (n != PAINT && n != COCKPIT) g = &games[calls & 1];      /* these need the lines from RENDER */
     load_state(before);
     if (n == BRIDGE || n == RENDER) load_far_points();
     event_count = position = 0;
     game_data = before;
-    infinite_boost = be32(mem + infinite) != 0;
+    g->infinite_boost = be32(mem + infinite) != 0;
     cases[n].run(word(M68K_REG_D1) & 0xff);
     if (out_of_range() && ++errors < 4) printf("call %d: %s is out of range\n", calls, out_of_range());
     store_state(before);

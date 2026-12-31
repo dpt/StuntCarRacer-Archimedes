@@ -6,7 +6,7 @@
 #include "compare.h"
 #include "../src/track.h"
 
-/* Variables that later code never reads before writing. */
+/* Variables that later code never reads before writing-> */
 static const struct { uint32_t offset, size; } scratch[] = {
     { 0x0d41a, 2 },     /* tempByte3 and 4 */
     { 0x0d448, 1 },     /* segmentRepeatCounter */
@@ -17,7 +17,7 @@ static const struct { uint32_t offset, size; } scratch[] = {
     { 0x0d5c0, 2 },     /* rawTrackDataOffset */
 };
 
-void play_sample(int number) { (void) number; }
+void play_sample(game_state *from, int number) { (void) from; (void) number; }
 
 int main(void)
 {
@@ -39,16 +39,17 @@ int main(void)
         game[0x0e335] = n % 3 == 0;             /* currentRaceNumber */
         put(game + 0x53ea2, 4, 0x12345678 * (n + 1));
         memcpy(copy, game, GAME_SIZE);
+        g = &games[n & 1];
         load_state(copy);
         game_data = copy;
-        load_track();
+        load_track(g);
         store_state(copy);
         m68k_set_reg(M68K_REG_D1, n & 7);
         call(entry);
         for (s = 0; s < sizeof(scratch) / sizeof(*scratch); s++)
             memcpy(copy + scratch[s].offset, game + scratch[s].offset, scratch[s].size);
         if (report(copy, game, n, 1)) return 1;
-        if (n < 8) printf("track %d: %d segments, %d obstacles\n", n, g.numTrackSegments, g.obstacleCount);
+        if (n < 8) printf("track %d: %d segments, %d obstacles\n", n, g->numTrackSegments, g->obstacleCount);
     }
     puts("track ok");
     return 0;

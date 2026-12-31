@@ -1,8 +1,10 @@
 #ifndef RACE_H
 #define RACE_H
 
+#include "state.h"
+
 /* Clear the state for a race; then place the opponent and the player. */
-void prepare_race(void);
+void prepare_race(game_state *g);
 
 /*
  * Call these once for each picture, after the steps of the simulation. The
@@ -10,9 +12,9 @@ void prepare_race(void);
  * framesSinceCopperlistUpdate, and counts creakingSoundCooldownTimer down to
  * zero at 50 Hz.
  */
-void update_damage(void);
-void update_timers(void);
-int  race_over(void);           /* the player loses if nobody finished */
-int  car_needs_replacing(void); /* put it back at lastValidSegmentIndex */
+void update_damage(game_state *g);
+void update_timers(game_state *g);
+int  race_over(game_state *g);          /* the player loses if nobody finished */
+int  car_needs_replacing(game_state *g); /* put it back at lastValidSegmentIndex */
 
 #endif
