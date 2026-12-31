@@ -492,16 +492,13 @@ static void start(const char *slave_path, const char *game_path)
     m68k_set_reg(M68K_REG_SR, 0x2000);
 }
 
-#ifndef REF_LIBRARY
-int main(int argc, char **argv)
+static int run_script(const char *path, const char *dir)
 {
     char *script, *line, *save_ptr, op[16], arg[200];
     long  size;
     int   n, frame, u, d, l, r;
 
-    if (argc != 5) { fprintf(stderr, "usage: ref SLAVE GAMEDATA SCRIPT OUTDIR\n"); return 2; }
-    start(argv[1], argv[2]);
-    script = load(argv[3], &size);
+    script = load(path, &size);
     frame = 0;
     for (line = strtok_r(script, "\n", &save_ptr); line; line = strtok_r(NULL, "\n", &save_ptr)) {
         arg[0] = 0;
@@ -516,10 +513,22 @@ int main(int argc, char **argv)
             fire = strchr(arg, 'f') != NULL;
             joy1dat = l << 9 | (l ^ u) << 8 | r << 1 | (r ^ d);
         }
-        else if (!strcmp(op, "shot")) shot(argv[4], arg);
-        else if (!strcmp(op, "mem")) save(argv[4], arg, ".mem", mem, MEM_SIZE);
+        else if (!strcmp(op, "shot")) shot(dir, arg);
+        else if (!strcmp(op, "mem")) save(dir, arg, ".mem", mem, MEM_SIZE);
         else die("unknown script command");
     }
+    free(script);
+    return frame;
+}
+
+#ifndef REF_LIBRARY
+int main(int argc, char **argv)
+{
+    int frame;
+
+    if (argc != 5) { fprintf(stderr, "usage: ref SLAVE GAMEDATA SCRIPT OUTDIR\n"); return 2; }
+    start(argv[1], argv[2]);
+    frame = run_script(argv[3], argv[4]);
     save(argv[4], "access", ".bin", access_map, GAME_SIZE);
     printf("%d frames, pc %06x, unmapped accesses %d\n", frame,
            m68k_get_reg(NULL, M68K_REG_PC), unmapped);

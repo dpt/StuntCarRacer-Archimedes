@@ -11,6 +11,8 @@ cc -O2 -w -o build/m68k/m68kmake $m/m68kmake.c
 build/m68k/m68kmake build/m68k $m/m68k_in.c > /dev/null
 cc -O2 -w -Ibuild/m68k -I$m -c -o build/m68k/ops.o build/m68k/m68kops.c
 cc -O2 -w -Ibuild/m68k -I$m -c -o build/m68k/cpu.o $m/m68kcpu.c
+mkdir -p build/m68k-hook
+cc -O2 -w -DM68K_INSTRUCTION_HOOK=1 -Ibuild/m68k -I$m -c -o build/m68k-hook/cpu.o $m/m68kcpu.c
 cc -O2 -w -I$m -c -o build/m68k/dasm.o $m/m68kdasm.c
 cc -O2 -w -I$m -c -o build/m68k/softfloat.o $m/softfloat/softfloat.c
 cc -O2 -Wall -Wextra -I$m -o build/ref ref/ref.c build/m68k/*.o -lz

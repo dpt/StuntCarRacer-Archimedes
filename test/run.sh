@@ -1,10 +1,29 @@
 #!/bin/sh
 # Build and run the tests that compare the port with the original code.
-# Needs ref/build.sh, the files in data/ and build/symbols.txt.
+# Needs ref/build.sh, the files in data/, build/symbols.txt and, for the
+# physics, the recorded races in build/scripts and build/runs.
 set -e
 cd "$(dirname "$0")/.."
-for t in maths; do
+core="build/m68k/ops.o build/m68k/dasm.o build/m68k/softfloat.o"
+
+# compile TEST CPU SOURCE...
+compile() {
+  t=$1; cpu=$2; shift 2
   cc -O2 -Wall -Wextra -Wno-unused-function -Ibuild/Musashi -o build/test-$t \
-    test/$t.c src/$t.c build/m68k/*.o -lz 2>&1 | grep -v 'ld: warning' || true
-  build/test-$t
+    test/$t.c "$@" $cpu $core -lz 2>&1 | grep -v 'ld: warning' || true
+}
+compile maths build/m68k/cpu.o src/maths.c
+compile physics build/m68k-hook/cpu.o src/physics.c src/track.c src/maths.c
+compile track build/m68k/cpu.o src/track.c src/maths.c
+
+# One process for each race; each prints one line, or its differences.
+pids=
+build/test-maths & pids="$pids $!"
+build/test-track & pids="$pids $!"
+for f in build/scripts/*.txt build/runs/track*/*.mem; do
+  case $f in *title*|*menu*) continue;; esac
+  build/test-physics $f & pids="$pids $!"
 done
+failed=0
+for p in $pids; do wait $p || failed=1; done
+[ $failed = 0 ] && echo "all tests passed" || { echo "TESTS FAILED"; exit 1; }
