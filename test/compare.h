@@ -46,6 +46,22 @@ static void store_state(uint8_t *data)
     data[0x53ea6] = g.random.low;
 }
 
+/* A variable that its type in the original could not hold, or NULL. */
+static const char *out_of_range(void)
+{
+    uint8_t bytes[4];
+    int     i, v;
+
+#define CHECK(kind, name, offset, count) \
+    for (i = 0; i < count; i++) { \
+        v = ((int *) &g.name)[i]; \
+        put(bytes, SIZE_##kind, v); \
+        if (get(bytes, SIZE_##kind, *#kind == 'W') != v) return #name; \
+    }
+    STATE(CHECK)
+    return NULL;
+}
+
 /* Compare two copies of the game's memory; returns 1 if they differ. */
 static int report(const uint8_t *got, const uint8_t *want, int call, int show)
 {

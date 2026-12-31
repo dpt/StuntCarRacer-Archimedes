@@ -15,24 +15,32 @@
 #endif
 #include "oracle.h"
 #include "compare.h"
+#include "../src/display.h"
 #include "../src/input.h"
 #include "../src/opponent.h"
 #include "../src/physics.h"
 #include "../src/position.h"
+#include "../src/race.h"
 #include "../src/track.h"
 
 /* Variables that later code never reads before writing. */
 static const struct { uint32_t offset, size; const char *name; } scratch[] = {
-    { 0x00c4c, 16, "audioChannelMasks, cleared by playSample" },
+    { 0x00c50, 16, "audioChannelMasks, cleared by playSample" },
     { 0x0d418, 4, "tempByte1 to 4" },
     { 0x0d412, 2, "trackDistance" },
     { 0x0d42a, 4, "perpendicularOffsetY, tempAttenuatedValue" },
     { 0x0d440, 1, "trackDirection" },
     { 0x0d443, 1, "distanceCharacteristic" },
     { 0x0d44a, 1, "collisionDistanceTemp" },
+    { 0x0d46d, 2, "textHorizontalOffset, textYOffset" },
+    { 0x0d48c, 1, "unusedDisplayFlag2" },
     { 0x0d491, 1, "trackOffsetBase" },
     { 0x0d4bb, 1, "trackSideIndicatorCopy" },
+    { 0x0d4c9, 1, "globalFrameCounter, for the serial link" },
     { 0x0d4d5, 2, "gridLookupX, gridLookupY" },
+    { 0x0d4de, 1, "unusedDisplayFlag1" },
+    { 0x0d4e2, 1, "gameModeStateFlags, for the serial link" },
+    { 0x0d4e4, 1, "tempByte5" },
     { 0x0d4e6, 1, "segmentHalfFlags" },
     { 0x0d4f6, 2, "tempWord1" },
     { 0x0d4f8, 1, "tempWord2" },
@@ -44,9 +52,12 @@ static const struct { uint32_t offset, size; const char *name; } scratch[] = {
     { 0x0d5cc, 4, "rotatedCameraX" },
     { 0x0d5d4, 4, "rotatedCameraZ" },
     { 0x0d66c, 2, "a fourth wheel of the opponent, set by initializeTrackCoordinates" },
+    { 0x4956b, 3, "the player's lap time, for the serial link" },
     { 0x4be4e, 2, "interpolationBlendFactor" },
     { 0x577c0, 1, "transformedGridX" },
     { 0x577c2, 1, "transformedGridY" },
+    { 0x57bab, 1, "damageBarColor" },
+    { 0x5bbe4, 0x32, "where to draw the holes, in graphicsRenderingParameters" },
 };
 
 /* The number is D1 on entry. */
@@ -57,11 +68,17 @@ static void run_opponent(int d1) { (void) d1; place_opponent(); }
 static void run_grid(int d1)    { (void) d1; build_segment_grid(); }
 static void run_input(int d1)   { (void) d1; process_player_input(); }
 static void run_pitch(int d1)   { (void) d1; update_engine_pitch(); }
+static void run_damage(int d1)  { (void) d1; update_damage(); }
+static void run_timers(int d1)  { (void) d1; update_timers(); }
 
-enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, CASES };
+static int answer;              /* of the parts of the main loop that decide */
+static void run_over(int d1)    { (void) d1; answer = race_over(); }
+static void run_replace(int d1) { (void) d1; answer = car_needs_replacing(); }
+
+enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, DAMAGE, TIMERS, OVER, REPLACE, CASES };
 static struct {
     const char *name;
-    uint32_t    skip;           /* bytes of the routine to leave out */
+    int         skip;           /* bytes of the routine to leave out */
     void      (*run)(int d1);
     uint32_t    entry;
     int         calls;
@@ -74,6 +91,10 @@ static struct {
     { "processPlayerInput", 6, run_input, 0, 0 },       /* after readControllerInput */
     { "updateEngineAudioPitch", 0, run_pitch, 0, 0 },
     { "initializeTrackCoordinates", 0, run_opponent, 0, 0 },
+    { "updateDamageAndTimers", 0, run_damage, 0, 0 },
+    { "updateFrameThrottlingAndTimers", 0, run_timers, 0, 0 },
+    { "checkGameEndConditions", -46, run_over, 0, 0 },
+    { "continueGameLoop", 12, run_replace, 0, 0 },      /* after handlePause */
 };
 
 /*
@@ -83,12 +104,44 @@ static struct {
  */
 static uint8_t  before[GAME_SIZE];
 static uint8_t  changed[sizeof(written)];
-static uint32_t sample, return_to, return_sp, fuel_display, infinite, frame_end;
-static int      active, current, saved_mask, calls, errors, want_samples[8], samples, position;
+static uint32_t return_to, return_sp, fuel_display, infinite, frame_end;
+static uint32_t over_yes, over_no, replace_yes, replace_no;
+static int      active, current, saved_mask, calls, errors;
 
-void play_sample(int number)
+/* What the C version played and drew, and how many of these the original did. */
+static int      events[2048], event_count, position;
+
+enum { SAMPLE, CRACK, HOLE, LAP_TIME, LAP_NUMBER, ICON, NOTHING, DRAWINGS };
+#define EVENT(kind, a, b, c) ((kind) << 28 | (a) << 16 | (b) << 8 | (c))
+
+/* Those routines of the original. */
+static struct { const char *name; uint32_t entry; } drawings[DRAWINGS] = {
+    { "playSample", 0 }, { "setPixelColor", 0 }, { "renderDamageBarSegment", 0 }, { "renderLapTimeDisplay", 0 },
+    { "renderDigitAndAdvance", 0 }, { "renderCarIcon", 0 }, { "renderCharacter", 0 },
+};
+
+static void event(int e)
 {
-    want_samples[samples++] = number;
+    if (event_count == sizeof(events) / sizeof(*events)) die("too many events");
+    events[event_count++] = e;
+}
+
+void play_sample(int number)                        { event(EVENT(SAMPLE, 0, 0, number)); }
+void draw_crack(int x, int y, int colour)           { event(EVENT(CRACK, x, y, colour)); }
+void draw_hole(int n, int is_new)                   { event(EVENT(HOLE, 0, is_new, n)); }
+void draw_lap_time(int slot, int row, int hundredths) { event(EVENT(LAP_TIME, slot, row, hundredths)); }
+void draw_lap_number(int lap)                       { event(EVENT(LAP_NUMBER, 0, 0, lap)); }
+void draw_icon(int icon)                            { event(EVENT(ICON, 0, 0, icon)); }
+
+int damage_bar_solid(int x, int y)
+{
+    const uint8_t *p;
+    int            plane;
+
+    p = mem + be32(mem + game_base + 0x5be84) + y * 40 + x / 8;
+    for (plane = 0; plane < 4; plane++)
+        if (p[plane * 8000] & 0x80 >> (x & 7)) return 1;
+    return 0;
 }
 
 static uint8_t  case_at[MEM_SIZE];      /* 1 + the case that starts at an address */
@@ -117,9 +170,9 @@ static void compare(void)
     now = mem + game_base;
     for (i = 0; i < sizeof(scratch) / sizeof(*scratch); i++)
         memcpy(before + scratch[i].offset, now + scratch[i].offset, scratch[i].size);
-    if (position != samples) {
+    if (position != event_count) {
         errors++;
-        if (errors < 4) printf("call %d: %d samples, want %d\n", calls, samples, position);
+        if (errors < 4) printf("call %d: %d events, want %d\n", calls, event_count, position);
     }
     for (i = 0; i < sizeof(written); i++)
         if (written[i] && memcmp(before + i * BLOCK, now + i * BLOCK, block_size(i))) break;
@@ -161,40 +214,85 @@ static void enter(int n)
         changed[i] = 1;
     }
     load_state(before);
-    samples = position = 0;
+    event_count = position = 0;
     game_data = before;
     infinite_boost = be32(mem + infinite) != 0;
     cases[n].run(word(M68K_REG_D1) & 0xff);
+    if (out_of_range() && ++errors < 4) printf("call %d: %s is out of range\n", calls, out_of_range());
     store_state(before);
     for (i = 0; i < sizeof(fields) / sizeof(*fields); i++) touch(fields[i].offset, fields[i].bytes);
     touch(0x53ea2, 5);          /* the random numbers */
 }
 
+static void return_now(void)
+{
+    uint32_t sp;
+
+    sp = m68k_get_reg(NULL, M68K_REG_SP);
+    m68k_set_reg(M68K_REG_PC, be32(mem + sp));
+    m68k_set_reg(M68K_REG_SP, sp + 4);
+}
+
+/* The original is about to play or draw something: check that C did as well. */
+static void check_event(int kind)
+{
+    int d0, d1, d2, e;
+
+    d0 = word(M68K_REG_D0) & 0xff;
+    d1 = word(M68K_REG_D1) & 0xff;
+    d2 = word(M68K_REG_D2) & 0xff;
+    e = EVENT(kind, 0, 0, d0);
+    if (kind == CRACK) {
+        if (!d0) return;                    /* the black part */
+        e = EVENT(CRACK, word(M68K_REG_D4) + 32, mem[game_base + 0x57baa] & 7, d0);
+    }
+    if (kind == HOLE) e = EVENT(HOLE, 0, d1 == 0x19, d2);
+    if (kind == LAP_TIME) e = EVENT(LAP_TIME, d2, d1, d0 != 0);
+    if (kind != NOTHING) {
+        if (position >= event_count || events[position] != e) {
+            if (++errors < 4) printf("call %d: want event %x\n", calls, e);
+        }
+        position++;
+    }
+    if (kind > HOLE) return_now();          /* only the bar affects the game */
+}
+
+/* The end of a part of the main loop. */
+static void finish_part(int want)
+{
+    if (answer != want && ++errors < 4) printf("call %d: answer %d, want %d\n", calls, answer, want);
+    finish();
+    if (return_to == RETURN_TO) return_now();
+}
+
 static void hook(unsigned int pc)
 {
     uint32_t sp;
+    int      i;
 
     if (!active) {
         if (case_at[pc]) enter(case_at[pc] - 1);
         return;
     }
-    if (pc == sample) {
-        if (position >= samples || want_samples[position] != (word(M68K_REG_D0) & 0xff)) {
-            if (++errors < 4) printf("call %d: wrong sample\n", calls);
-        }
-        position++;
+    if (current == OVER || current == REPLACE) {
+        if (pc == over_yes || pc == replace_yes) { finish_part(1); return; }
+        if (pc == over_no || pc == replace_no) { finish_part(0); return; }
     }
-    sp = m68k_get_reg(NULL, M68K_REG_SP);
-    if (pc == fuel_display) {   /* return without drawing */
-        m68k_set_reg(M68K_REG_PC, be32(mem + sp));
-        m68k_set_reg(M68K_REG_SP, sp + 4);
+    for (i = 0; i < DRAWINGS; i++) {
+        if (pc != drawings[i].entry) continue;
+        check_event(i);
         return;
     }
+    if (pc == fuel_display) {   /* return without drawing */
+        return_now();
+        return;
+    }
+    sp = m68k_get_reg(NULL, M68K_REG_SP);
     if (current == LOCATE) {
         if (pc == frame_end && sp == return_sp - 4) finish();
         return;
     }
-    if (pc == return_to && sp == return_sp) finish();
+    if (current != OVER && current != REPLACE && pc == return_to && sp == return_sp) finish();
 }
 
 /* Values that may be changed at random; the others select track data. */
@@ -280,6 +378,83 @@ static void poke_opponent(int segment)
     if (random_word() & 1) poke(0x0d666, 2, (game[0x0d5dc] << 13 | game[0x0d5dd] << 5) + (random_word() & 0x1ff) - 0x100);
 }
 
+static int random_decimal(int limit)
+{
+    int v;
+
+    v = random_word() % limit;
+    return v / 10 << 4 | v % 10;
+}
+
+/* Any damage, with the crack nearly up to date, and any state of the bar. */
+static void poke_damage(const uint8_t *saved)
+{
+    uint32_t bar;
+    int      level, i;
+
+    /* Take away the cracks of earlier steps. */
+    bar = be32(game + 0x5be84);
+    for (i = 0; i < 4; i++) memcpy(mem + bar + i * 8000, saved + bar + i * 8000, 40 * 24);
+    level = random_word() & 0xff;
+    poke(0x0d455, 1, level);
+    for (i = 0; i < 3; i++) poke(0x0d44f + i, 1, (level + random_word() % 40) > 255 ? 255 : level + random_word() % 40);
+    poke(0x0d454, 1, random_word() & 3 ? 0x80 : 0);
+    poke(0x57baa, 1, random_word() & 7);
+    poke(0x0d473, 1, random_word() & 1 ? 0 : random_word() & 1 ? 0xff : random_word() & 31);
+    poke(0x0d53a, 2, random_word() & 3 ? random_edge(0x1400) : random_word() & 0x1fff);
+    poke(0x0e2cf, 1, random_word() % 11);
+    poke(0x52fdb, 1, random_word() & 1 ? 0 : random_word() & 15);
+    poke(0x0d4a9, 1, 1 + random_word() % 12);
+    poke(0x0d46c, 1, random_word() & 1 ? 0 : random_word());
+}
+
+/* A car at or near the line, on any lap and with any times. */
+static void poke_race(void)
+{
+    static const uint32_t flags[] = { 0x0d41e, 0x0d41f, 0x0d475, 0x0d47e, 0x0e322, 0x0d46f, 0x0d4c8 };
+    int i, line;
+
+    for (i = 0; i < 7; i++) poke(flags[i], 1, random_word() & 0x80);
+    line = game[0x0e332];
+    for (i = 0; i < 2; i++) {
+        poke(0x0d41c + i, 1, random_word() & 3 ? line : random_word() & 1 ? game[0x0e31d] : random_word() % game[0x0e31a]);
+        poke(0x0d420 + i, 1, random_word() % 5);
+        poke(0x0d40a + i * 2, 2, random_word() & 0x1ff);
+    }
+    for (i = 0; i < 24; i++) {
+        poke(0x0e208 + i, 1, random_decimal(random_word() & 1 ? 2 : 10));
+        poke(0x0e220 + i, 1, random_word() & 7 ? random_decimal(60) : 0x59);
+        poke(0x0e238 + i, 1, random_decimal(100));
+        if (random_word() & 7) continue;    /* often much the same as another */
+        line = random_word() % 24;
+        poke(0x0e208 + i, 1, game[0x0e208 + line]);
+        poke(0x0e220 + i, 1, game[0x0e220 + line]);
+        if (random_word() & 1) poke(0x0e238 + i, 1, game[0x0e238 + line]);
+    }
+    poke(0x0d49c, 1, random_word() & 3 ? 0 : random_word());
+    poke(0x0d4a9, 1, 1 + random_word() % 12);
+    poke(0x0d4cc, 1, random_word() & 1 ? 0 : random_word() % (random_word() & 1 ? 16 : 256));
+    poke(0x0d4cf, 1, random_word());
+    poke(0x0d4af, 1, random_word() & 3 ? 0 : 4);
+    poke(0x0d4b1, 1, random_word());
+    poke(0x0d4b2, 1, random_word() & 0x40);
+    poke(0x0d4b4, 1, random_word());
+    poke(0x0d46c, 1, random_word() & 1 ? 0 : random_word() % (random_word() & 1 ? 8 : 256));
+    poke(0x0d4df, 1, random_word() & 1 ? 0 : random_word());
+    poke(0x0d53e, 2, random_word() & 1 ? 0 : random_word());
+    poke(0x0d499, 1, random_word() & 7 ? 4 : 1);
+    poke(0x50479, 1, random_word() % 12);
+    poke(0x4953c, 1, 0);                    /* no network */
+}
+
+static void poke_fall(void)
+{
+    if (random_word() & 3) poke(0x0d49c, 1, 0x80 | random_word());
+    poke(0x0d4a9, 1, 1 + random_word() % 12);
+    poke(0x0d441, 1, random_word() & 1 ? random_word() % 14 : random_word() % 97);
+    poke(0x0d5d0, 2, random_edge(0x200));
+}
+
 static void call_case(int n)
 {
     call(cases[n].entry);
@@ -331,6 +506,15 @@ static void run_random(const char *path)
         call_case(INPUT);
         poke(0x0d534, 2, random_word() & 7 ? random_word() & 0x1fff : random_word());
         call_case(PITCH);
+        poke_damage(saved);
+        call_case(DAMAGE);
+        poke_race();
+        call_case(TIMERS);
+        poke_race();
+        call_case(OVER);
+        poke_race();
+        poke_fall();
+        call_case(REPLACE);
 
         /* Put the car near a segment, or sometimes anywhere. */
         segment = random_word() % game[0x0e31a];
@@ -384,7 +568,11 @@ int main(int argc, char **argv)
             case_at[cases[n].entry] = n + 1;
         }
         frame_end = symbol("processGameFrame.setupRendering");
-        sample = symbol("playSample");
+        for (n = 0; n < DRAWINGS; n++) drawings[n].entry = symbol(drawings[n].name);
+        over_yes = symbol("lbC04EE34");
+        over_no = symbol("continueGameLoop");
+        replace_no = symbol("lbC04EF0E");
+        replace_yes = replace_no - 18;      /* before disableAudio */
         infinite = symbol("infiniteBoost");
         fuel_display = symbol("updateBoostFuelDisplay.boostOk");
         m68k_set_instr_hook_callback(hook);

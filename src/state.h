@@ -21,6 +21,7 @@
  */
 #define STATE(X) \
     X(B, sampleImpactVolume,             0x0d005, 1) \
+    X(B, audioSample4Volume,            0x0d015, 1) \
     X(B, gasInputIntensityValue,         0x0d3fa, 1) \
     X(B, gasInputAccumulatorValue,       0x0d3fb, 1) \
     X(B, aiBaseSpeedHigh,               0x0d3fc, 1) \
@@ -37,6 +38,8 @@
     X(W, forwardRoadPosition,            0x0d410, 1) /* lbW00D410 */ \
     X(B, playerSegmentIndex,             0x0d41c, 1) \
     X(B, opponentSegmentIndex,          0x0d41d, 1) \
+    X(B, lapCrossingDetectionFlag,      0x0d41e, 2) \
+    X(B, lapCounter,                    0x0d420, 2) /* player1LapCounter */ \
     X(W, baseCoordinateX,                0x0d422, 1) /* low byte: cameraGridOffsetXLow */ \
     X(W, baseCoordinateY,                0x0d426, 1) /* low byte: cameraGridOffsetZLow */ \
     X(B, cameraGridOffsetXHigh,          0x0d42e, 1) \
@@ -51,6 +54,7 @@
     X(B, segmentSteeringFlags,           0x0d44d, 1) \
     X(B, accumulatedForce,               0x0d44f, 3) \
     X(B, damageAccumulationActive,       0x0d454, 1) \
+    X(B, accumulatedCarDamage,          0x0d455, 1) \
     X(B, highCompressionFrameCount,      0x0d456, 1) \
     X(B, segmentDepthCounter,            0x0d458, 1) \
     X(B, trackSegmentLimitDoubled,       0x0d459, 1) \
@@ -60,8 +64,11 @@
     X(B, boostActiveFlag,                0x0d462, 1) \
     X(B, wheelOutOfLateralBoundsFlag,    0x0d465, 1) \
     X(B, trackModeParameter,             0x0d46a, 1) \
+    X(B, blinkCountdownTimer,           0x0d46c, 1) \
+    X(B, frameBufferSyncMask,           0x0d46f, 1) \
     X(B, raceActiveFlag,                 0x0d470, 1) \
     X(B, frameProcessingFlag,            0x0d472, 1) \
+    X(B, majorImpactCooldownTimer,      0x0d473, 1) \
     X(B, crashRecoveryTimer,             0x0d474, 1) \
     X(B, raceCompletionCheckFlag,        0x0d475, 1) \
     X(B, geometryFormatFlag,             0x0d479, 1) \
@@ -70,10 +77,12 @@
     X(B, wheelMovementActive,            0x0d47e, 1) \
     X(B, currentSegmentIndex,            0x0d485, 1) \
     X(B, trackGeometryTypeIndex,         0x0d486, 1) \
+    X(B, blinkFlag,                     0x0d488, 1) \
     X(B, gameMessageActiveFlag,          0x0d48e, 1) \
     X(B, maxBoostFuel,                   0x0d495, 1) \
     X(B, trackSegmentLimit,              0x0d497, 1) \
     X(B, maxSegmentIndex,                0x0d498, 1) \
+    X(B, maxLapsForRace,                0x0d499, 1) \
     X(B, renderingOrderMode,             0x0d49a, 1) \
     X(B, lastValidSegmentIndex,          0x0d49b, 1) \
     X(B, offTrackStateFlags,             0x0d49c, 1) \
@@ -85,7 +94,13 @@
     X(B, opponentRearSegment,           0x0d4a6, 1) /* lbB00D4A6 */ \
     X(B, opponentTargetLateralPosition, 0x0d4a7, 1) \
     X(B, accelerationStateFlag,          0x0d4a8, 1) \
+    X(B, framesSinceCopperlistUpdate,   0x0d4a9, 1) \
     X(B, steepPitchFlag,                 0x0d4ab, 1) /* lbB00D4AB */ \
+    X(B, raceCompletionState,           0x0d4af, 1) \
+    X(B, displayFlags,                  0x0d4b1, 1) \
+    X(B, raceWinnerBits,                0x0d4b2, 1) \
+    X(B, raceOutcomeFlags,              0x0d4b4, 1) \
+    X(B, targetDamageLevel,             0x0d4b6, 1) \
     X(B, opponentAheadFlag,              0x0d4b8, 1) \
     X(B, curveSmoothingFlag,            0x0d4ba, 1) \
     X(B, aiMovementOverride,            0x0d4bd, 1) \
@@ -98,12 +113,16 @@
     X(B, raceStartComplete,              0x0d4c4, 1) \
     X(B, steeringInputDirection,         0x0d4c6, 1) \
     X(B, draftingTimer,                  0x0d4c7, 1) \
+    X(B, frameBufferToggle,             0x0d4c8, 1) \
+    X(B, lapTimeDisplayDuration,        0x0d4cc, 1) \
     X(B, frameThrottleFlag,              0x0d4cd, 1) \
+    X(B, frameThrottleAccumulator,      0x0d4cf, 1) \
     X(B, offRoadSideFlags,               0x0d4d1, 1) \
     X(B, segmentBaseSteeringOffset,      0x0d4d4, 1) \
     X(B, segmentOrientationAlternate,    0x0d4d9, 1) \
     X(B, wheelBouncePhaseAccumulator,    0x0d4da, 1) \
     X(B, segmentAlternateFlag,           0x0d4dc, 1) \
+    X(B, wheelBaseHeight,               0x0d4dd, 1) \
     X(B, raceStartTimer,                 0x0d4df, 1) \
     X(B, trackSideIndicator,             0x0d4e1, 1) \
     X(B, chainLiftVelocity,              0x0d4e9, 1) \
@@ -208,7 +227,11 @@
     X(B, obstacleSegmentIndices,         0x0e1a8, 32) \
     X(B, obstacleTypes,                  0x0e1c8, 32) \
     X(B, trackFeatureData,               0x0e1e8, 32) \
+    X(B, lapMinutes,                    0x0e208, 24) /* playerStatsArray */ \
+    X(B, lapSeconds,                    0x0e220, 24) /* lapTimeSeconds */ \
+    X(B, lapHundredths,                 0x0e238, 24) /* lapTimeSubseconds */ \
     X(B, segmentVisibilityData,          0x0e252, 100) \
+    X(B, holeRenderingPosition,         0x0e2cf, 1) \
     X(B, currentPlayerContext,           0x0e2d0, 1) \
     X(B, numTrackSegments,               0x0e31a, 1) \
     X(B, playerSpawnSegment,             0x0e31b, 1) \
@@ -217,6 +240,8 @@
     X(W, startWorldPosition,             0x0e31e, 1) \
     X(B, boostFuelLevel,                 0x0e320, 1) /* packed decimal */ \
     X(B, selectedTrackInDivision,        0x0e322, 1) \
+    X(B, bestLapRecordHolder,           0x0e323, 1) \
+    X(B, bestRaceRecordHolder,          0x0e324, 1) \
     X(B, opponentID,                    0x0e329, 1) \
     X(B, trackMetadataBuffer,            0x0e32a, 4) \
     X(B, obstacleCount,                  0x0e32e, 1) \
@@ -224,23 +249,33 @@
     X(B, lapLineSegment,                 0x0e332, 1) \
     X(B, currentTrackID,                 0x0e333, 1) \
     X(B, currentRaceNumber,              0x0e335, 1) \
+    X(B, playerNames,                   0x105ab, 192) \
     X(B, gameMessageMode,                0x4ff5a, 1) \
     X(B, gameMessageIndex,               0x4ff5b, 1) \
     X(B, additionalPlayerCount,          0x50476, 1) \
+    X(B, currentPlayerID,               0x50479, 1) \
+    X(B, lapRecordName,                 0x50548, 12) /* in menuTextStrings */ \
+    X(B, raceRecordName,                0x50555, 12) /* in menuTextStrings */ \
+    X(B, creakingSoundCooldownTimer,    0x52fdb, 1) \
     X(B, impactSoundCooldownTimer,       0x539b6, 1) \
     X(B, aiLookAheadDistance,            0x555e0, 1) \
     X(B, aiCorneringSkill,               0x555e1, 1) \
     X(B, damageFrameLimit,               0x555e2, 1) \
     X(W, minBoundaryDistance,           0x557de, 1) \
-    X(B, collisionSoundCooldown,         0x557e0, 1)
+    X(B, collisionSoundCooldown,         0x557e0, 1) \
+    X(B, damageBarVerticalOffset,       0x57baa, 1)
 
 #define STATE_1(name)   int name;
+#define STATE_2(name)   int name[2];
 #define STATE_3(name)   int name[3];
 #define STATE_4(name)   int name[4];
+#define STATE_12(name)  int name[12];
 #define STATE_16(name)  int name[16];
+#define STATE_24(name)  int name[24];
 #define STATE_32(name)  int name[32];
 #define STATE_36(name)  int name[36];
 #define STATE_100(name) int name[100];
+#define STATE_192(name) int name[192];
 #define STATE_256(name) int name[256];
 #define STATE_FIELD(kind, name, offset, count) STATE_##count(name)
 
@@ -270,7 +305,7 @@ static inline int scale(int a, int b)
     return W(a * b >> 15);
 }
 
-/* Supplied by the host: 2 is a car collision, 3 is an impact. */
+/* Supplied by the host: 2 is a car collision, 3 an impact, 4 a creak, 5 a hole. */
 void play_sample(int number);
 
 #endif
