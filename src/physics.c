@@ -14,11 +14,6 @@
 
 enum { FRONT_LEFT, FRONT_RIGHT, REAR };
 
-static int per_step(int v)
-{
-    return v * TIMESTEP_FACTOR >> 8;
-}
-
 /* ---- Wheels on the track ---- */
 
 /* Mirror an 8-bit fraction. */
@@ -58,7 +53,7 @@ static int blend(int v, int fraction)
 }
 
 /* calculateBilinearTrackInterpolation */
-static int surface_height(const int *point)
+int surface_height(const int *point)
 {
     int near, difference;
 

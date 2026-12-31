@@ -5,6 +5,19 @@
 #define FRAMERATE_MULTIPLIER 6
 #define TIMESTEP_FACTOR      (0xee / FRAMERATE_MULTIPLIER)
 
+/* The part of a rate that one step takes. */
+static inline int per_step(int v)
+{
+    return v * TIMESTEP_FACTOR >> 8;
+}
+
 void update_game_physics(void);
+
+/*
+ * The height of the road, times 256, between points on its left and right edges,
+ * then the next left and right. g.lateralTrackPosition and the low byte of
+ * g.forwardPositionIntermediate are the fractions across and along.
+ */
+int surface_height(const int *point);
 
 #endif

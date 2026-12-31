@@ -5,4 +5,8 @@ void calculate_camera_transform(void);
 int  locate_player(void);
 void place_player(int segment);
 
+/* Turn a point in the current segment's track data to the view's direction. */
+void transform_segment(int segment);
+void centre_transform(int a, int b, int *x, int *y);
+
 #endif

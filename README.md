@@ -9,7 +9,7 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Toolchain and hardware spike: working on an emulated A3000.
 - Data extraction: works with the original PAL disk. The Quartex route is tested only with a synthetic disk.
 - 68000 reference: runs the original game on the Mac, including all eight tracks and a league race.
-- Game code: maths, random numbers, track loading, the player's car physics and its position on the track are translated and match the original. Everything else is still to do.
+- Game code: maths, random numbers, track loading, the player's controls, car physics and position on the track, the engine's pitch, the opponent and collisions between the cars are translated and match the original. Everything else is still to do.
 
 ## The reference
 

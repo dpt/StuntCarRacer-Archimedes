@@ -15,6 +15,8 @@
 #endif
 #include "oracle.h"
 #include "compare.h"
+#include "../src/input.h"
+#include "../src/opponent.h"
 #include "../src/physics.h"
 #include "../src/position.h"
 #include "../src/track.h"
@@ -23,17 +25,26 @@
 static const struct { uint32_t offset, size; const char *name; } scratch[] = {
     { 0x00c4c, 16, "audioChannelMasks, cleared by playSample" },
     { 0x0d418, 4, "tempByte1 to 4" },
-    { 0x0d42b, 3, "displacement values" },
+    { 0x0d412, 2, "trackDistance" },
+    { 0x0d42a, 4, "perpendicularOffsetY, tempAttenuatedValue" },
+    { 0x0d440, 1, "trackDirection" },
+    { 0x0d443, 1, "distanceCharacteristic" },
+    { 0x0d44a, 1, "collisionDistanceTemp" },
+    { 0x0d491, 1, "trackOffsetBase" },
     { 0x0d4bb, 1, "trackSideIndicatorCopy" },
     { 0x0d4d5, 2, "gridLookupX, gridLookupY" },
+    { 0x0d4e6, 1, "segmentHalfFlags" },
     { 0x0d4f6, 2, "tempWord1" },
     { 0x0d4f8, 1, "tempWord2" },
     { 0x0d4f9, 1, "wheelDataOffset" },
-    { 0x0d502, 8, "splineControlPoint1 to 4" },
+    { 0x0d502, 12, "splineControlPoint1 to 4, additionalInterpolationPoints" },
     { 0x0d51c, 2, "lbW00D51C" },
     { 0x0d536, 2, "perspectiveDepthDivisor" },
+    { 0x0d54c, 1, "adjustedDistanceValue, above lateralTrackPosition" },
     { 0x0d5cc, 4, "rotatedCameraX" },
     { 0x0d5d4, 4, "rotatedCameraZ" },
+    { 0x0d66c, 2, "a fourth wheel of the opponent, set by initializeTrackCoordinates" },
+    { 0x4be4e, 2, "interpolationBlendFactor" },
     { 0x577c0, 1, "transformedGridX" },
     { 0x577c2, 1, "transformedGridY" },
 };
@@ -41,10 +52,13 @@ static const struct { uint32_t offset, size; const char *name; } scratch[] = {
 /* The number is D1 on entry. */
 static void run_physics(int d1) { (void) d1; update_game_physics(); }
 static void run_camera(int d1)  { (void) d1; calculate_camera_transform(); }
-static void run_locate(int d1)  { (void) d1; locate_player(); }
+static void run_locate(int d1)  { (void) d1; update_opponent(locate_player()); }
+static void run_opponent(int d1) { (void) d1; place_opponent(); }
 static void run_grid(int d1)    { (void) d1; build_segment_grid(); }
+static void run_input(int d1)   { (void) d1; process_player_input(); }
+static void run_pitch(int d1)   { (void) d1; update_engine_pitch(); }
 
-enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, CASES };
+enum { PHYSICS, CAMERA, LOCATE, PLACE, GRID, INPUT, PITCH, OPPONENT, CASES };
 static struct {
     const char *name;
     uint32_t    skip;           /* bytes of the routine to leave out */
@@ -57,6 +71,9 @@ static struct {
     { "processGameFrame", 6, run_locate, 0, 0 },        /* after prepareFrameRendering */
     { "initializePlayerAtSegment", 0, place_player, 0, 0 },
     { "initializeLookupTables", 0, run_grid, 0, 0 },
+    { "processPlayerInput", 6, run_input, 0, 0 },       /* after readControllerInput */
+    { "updateEngineAudioPitch", 0, run_pitch, 0, 0 },
+    { "initializeTrackCoordinates", 0, run_opponent, 0, 0 },
 };
 
 /*
@@ -66,8 +83,8 @@ static struct {
  */
 static uint8_t  before[GAME_SIZE];
 static uint8_t  changed[sizeof(written)];
-static uint32_t sample, return_to, return_sp, opponent, frame_ends[2];
-static int      active, current, dropped, saved_mask, calls, errors, want_samples[8], samples, position;
+static uint32_t sample, return_to, return_sp, fuel_display, infinite, frame_end;
+static int      active, current, saved_mask, calls, errors, want_samples[8], samples, position;
 
 void play_sample(int number)
 {
@@ -146,6 +163,7 @@ static void enter(int n)
     load_state(before);
     samples = position = 0;
     game_data = before;
+    infinite_boost = be32(mem + infinite) != 0;
     cases[n].run(word(M68K_REG_D1) & 0xff);
     store_state(before);
     for (i = 0; i < sizeof(fields) / sizeof(*fields); i++) touch(fields[i].offset, fields[i].bytes);
@@ -167,14 +185,13 @@ static void hook(unsigned int pc)
         position++;
     }
     sp = m68k_get_reg(NULL, M68K_REG_SP);
+    if (pc == fuel_display) {   /* return without drawing */
+        m68k_set_reg(M68K_REG_PC, be32(mem + sp));
+        m68k_set_reg(M68K_REG_SP, sp + 4);
+        return;
+    }
     if (current == LOCATE) {
-        if (pc == opponent) {   /* off the map: the opponent moves first, so do not compare */
-            active = 0;
-            dropped++;
-            set_mask(saved_mask);
-        } else if ((pc == frame_ends[0] || pc == frame_ends[1]) && sp == return_sp - 4) {
-            finish();
-        }
+        if (pc == frame_end && sp == return_sp - 4) finish();
         return;
     }
     if (pc == return_to && sp == return_sp) finish();
@@ -220,6 +237,49 @@ static int random_edge(int step)
     return random_word() / step * step + random_word() % 3 - 1;
 }
 
+/* An opponent anywhere on a segment, with the player beside it or not. */
+static void poke_opponent(int segment)
+{
+    static const uint32_t bytes[] = {       /* any value */
+        0x0d43c, 0x0d445, 0x0d49d, 0x0d4b8, 0x0d4c7, 0x0d3fc, 0x0d3fd,
+    }, words[] = { 0x0d676, 0x0d678, 0x0d67a };
+    int ground, i;
+
+    poke(0x0e322, 1, 0x80);
+    poke(0x0d41d, 1, segment);
+    poke(0x0d40c, 2, random_word() & 0x1ff);
+    poke(0x0d4ed, 1, 0x20 + random_word() % 0xc1);
+    poke(0x0d4a1, 1, random_word() & 3 ? game[0x0d4ed] + random_word() % 0x80 - 0x40 : random_word());
+    poke(0x0d4c4, 1, random_word() & 7 ? 0x80 : 0);
+    poke(0x0d474, 1, random_word() & 7 ? 0 : 1);
+    poke(0x0d47e, 1, random_word() & 0x80);
+    poke(0x0d444, 1, random_word() & 0x80);
+    poke(0x0d4cd, 1, random_word() & 0x80);
+    poke(0x0d4c0, 1, random_word() & 1 ? random_word() & 15 : 0);
+    poke(0x0d4c2, 1, random_word() & 1 ? 0x10 : 0x08);
+    poke(0x0d4c3, 1, random_word() & 1 ? random_word() & 31 : 0);
+    poke(0x0d4eb, 1, random_word() & 0x80);
+    poke(0x0d4ee, 2, random_word() & 0x7fff);
+    poke(0x0e329, 1, random_word() % 12);
+    for (i = 0; i < 7; i++) poke(bytes[i], 1, random_word());
+    for (i = 0; i < 3; i++) poke(words[i], 2, (int16_t) random_word() >> (random_word() & 15));
+    ground = random_word() & 0x1fff;
+    for (i = 0; i < 3; i++) {
+        poke(0x0d686 + i * 2, 2, ground + (random_word() & 0x3ff));
+        poke(0x0d666 + i * 2, 2, ground + (random_word() & 0x3ff));
+        poke(0x0d66e + i * 2, 2, (random_word() & 0x3ff) - 0x60);
+    }
+    if (!(random_word() & 7)) {             /* at rest */
+        for (i = 0; i < 3; i++) {
+            poke(0x0d666 + i * 2, 2, game[0x0d686 + i * 2] << 8 | game[0x0d687 + i * 2]);
+            poke(0x0d66e + i * 2, 2, 0x28);
+            poke(words[i], 2, 0);
+        }
+    }
+    /* Often at the height of the player's car. */
+    if (random_word() & 1) poke(0x0d666, 2, (game[0x0d5dc] << 13 | game[0x0d5dd] << 5) + (random_word() & 0x1ff) - 0x100);
+}
+
 static void call_case(int n)
 {
     call(cases[n].entry);
@@ -230,7 +290,7 @@ static void run_random(const char *path)
 {
     uint8_t *saved;
     long     size;
-    int      n, i, k, v, square;
+    int      n, i, k, v, segment, square;
 
     seed.high = 0x12345678;
     seed.low = 0x9a;
@@ -257,9 +317,24 @@ static void run_random(const char *path)
             poke(loose[k].offset, loose[k].size, v);
         }
         call_case(PHYSICS);
+        poke(0x0d447, 1, random_word() & 31);   /* the controls */
+        poke(0x0d47e, 1, random_word() & 3 ? 0x80 : 0);
+        poke(0x0d4a8, 1, random_word() & 0x80);
+        poke(0x0d43d, 1, random_word() & 3);
+        poke(0x0d3fa, 2, random_word());        /* the force of the engine */
+        i = random_word() % 100;
+        poke(0x0e320, 1, random_word() & 7 ? i / 10 << 4 | i % 10 : 0);
+        mem[infinite + 3] = random_word() & 1;
+        if (random_word() & 1) poke(0x0d4df, 1, 0);
+        if (random_word() & 1) poke(0x0d5a2, 1, 0);
+        if (!(random_word() & 7)) poke(0x0d630, 2, random_edge(0x100));
+        call_case(INPUT);
+        poke(0x0d534, 2, random_word() & 7 ? random_word() & 0x1fff : random_word());
+        call_case(PITCH);
 
         /* Put the car near a segment, or sometimes anywhere. */
-        square = game[0x0de88 + random_word() % game[0x0e31a]];
+        segment = random_word() % game[0x0e31a];
+        square = game[0x0de88 + segment];
         k = (square & 15) * 0x80 + (random_word() & 0xff) - 0x40;
         v = (square >> 4) * 0x80 + (random_word() & 0xff) - 0x40;
         if (!(random_word() & 7)) k = (int16_t) random_word() >> (random_word() & 7);
@@ -270,19 +345,21 @@ static void run_random(const char *path)
         poke(0x0d5e2, 2, random_word() & 3 ? random_word() : 0);
         poke(0x0d5e6, 2, random_edge(0x2000));
         if (!(random_word() & 7)) poke(0x0d638, 2, 0x4ff + random_word() % 3);
-        if (!(random_word() & 7)) {     /* a type of segment that does not belong */
+        if (!(random_word() & 7)) {     /* another of the types that tracks use */
             k = 0x0deec + random_word() % game[0x0e31a];
-            poke(k, 1, (game[k] & 0xf0) | (random_word() & 3));
+            poke(k, 1, (game[k] & 0xf0) | "\0\1\3\4"[random_word() & 3]);
         }
         for (i = 0; i < 32; i++) poke(0x0dcc0 + i * 2, 2, i);
         call_case(CAMERA);
         poke(0x0d442, 1, 1);                    /* framesToProcess: do not draw */
-        poke(0x0e322, 1, 0);                    /* no opponent */
+        if (random_word() & 7) poke_opponent(random_word() & 3 ? segment : random_word() % game[0x0e31a]);
+        else poke(0x0e322, 1, 0);               /* no opponent */
         poke(0x4953c, 1, 0);                    /* no network */
         call_case(LOCATE);
         if (n % 4) continue;
         m68k_set_reg(M68K_REG_D1, random_word() % game[0x0e31a]);
         call_case(PLACE);
+        call_case(OPPONENT);
     }
     free(saved);
 }
@@ -295,7 +372,7 @@ int main(int argc, char **argv)
         memset(mem, 0, sizeof(mem));
         intena = intreq = joy1dat = 0;
         icr_a = icr_b = 0;
-        fire = active = calls = errors = dropped = 0;
+        fire = active = calls = errors = 0;
         speed = 1;
         memset(timer, 0, sizeof(timer));
         memset(written, 1, sizeof(written));
@@ -306,16 +383,16 @@ int main(int argc, char **argv)
             cases[n].calls = 0;
             case_at[cases[n].entry] = n + 1;
         }
-        opponent = symbol("processOpponentLogic");
-        frame_ends[0] = symbol("processGameFrame.localGameMode");
-        frame_ends[1] = symbol("processGameFrame.setupRendering");
+        frame_end = symbol("processGameFrame.setupRendering");
         sample = symbol("playSample");
+        infinite = symbol("infiniteBoost");
+        fuel_display = symbol("updateBoostFuelDisplay.boostOk");
         m68k_set_instr_hook_callback(hook);
         if (strstr(argv[i], ".mem")) run_random(argv[i]);
         else run_script(argv[i], "build");
         printf("%s: calls", argv[i]);
         for (n = 0; n < CASES; n++) printf(" %d", cases[n].calls);
-        printf(", %d not compared, %d differ\n", dropped, errors);
+        printf(", %d differ\n", errors);
         if (errors || calls == 0) return 1;
     }
     return 0;

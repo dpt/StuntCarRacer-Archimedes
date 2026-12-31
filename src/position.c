@@ -19,11 +19,6 @@
 #define GROUND     0x1000
 #define REAR       2
 
-static int word_at(const uint8_t *p)
-{
-    return W(p[1] << 8 | p[0]);
-}
-
 /* calculateCameraTransform and convertCameraToGridSpace */
 void calculate_camera_transform(void)
 {
@@ -77,7 +72,7 @@ void calculate_camera_transform(void)
 }
 
 /* transformSegmentToViewSpace: the segment's corner relative to the car. */
-static void transform_segment(int segment)
+void transform_segment(int segment)
 {
     int x, z, swap;
 
@@ -124,7 +119,7 @@ static void direction_transform(int *across, int *along)
     }
 }
 
-static void centre_transform(int a, int b, int *x, int *y)
+void centre_transform(int a, int b, int *x, int *y)
 {
     switch (g.trackHeightDifference) {
     case 0x00:
