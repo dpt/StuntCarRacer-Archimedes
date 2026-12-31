@@ -217,7 +217,7 @@ static void draw_flames(game_state *g, uint32_t *screen)
 }
 
 /* updateGameMessageDisplay: each group of four has a flag, then three characters. */
-static void draw_message(game_state *g, uint32_t *screen)
+void draw_message(game_state *g, uint32_t *screen)
 {
     const uint8_t *p;
     int            timer, colour, x, y, groups, i;
@@ -225,7 +225,6 @@ static void draw_message(game_state *g, uint32_t *screen)
     timer = g->blinkCountdownTimer;
     if (!NEGATIVE(g->gameMessageActiveFlag) || NEGATIVE(g->pauseState)) return;
     if (((timer > 0 && timer < 3) || NEGATIVE(timer)) && g->gameMessageIndex != MESSAGE_FIRE) return;
-    if (!NEGATIVE(g->frameProcessingFlag)) return;       /* setting up: the original's is not seen */
     colour = g->blinkFlag ? 15 : 0;
     p = game_data + MESSAGES + g->gameMessageIndex;
     x = 136;
@@ -261,7 +260,7 @@ void draw_cockpit(game_state *g, uint32_t *screen)
     draw_placed(screen, LEFT_EXHAUST);
     draw_placed(screen, RIGHT_EXHAUST);
     draw_flames(g, screen);
-    draw_message(g, screen);
+    if (NEGATIVE(g->frameProcessingFlag)) draw_message(g, screen);  /* before that, the original's is not seen */
 }
 
 /* updateWheelGraphics, in two parts */

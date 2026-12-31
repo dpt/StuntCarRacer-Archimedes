@@ -5,6 +5,7 @@
  *
  * Comments name the original routines.
  */
+#include "display.h"
 #include "input.h"
 #include "state.h"
 
@@ -38,6 +39,7 @@ static void update_boost(game_state *g)
         if (NEGATIVE(g->fuelConsumptionTimer)) {
             g->fuelConsumptionTimer = g->fuelConsumptionRate;
             use_boost(g);
+            draw_fuel(g);
         }
     }
     g->boostActiveFlag = 0x80;

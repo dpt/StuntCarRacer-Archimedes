@@ -10,11 +10,21 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Data extraction: works with the original PAL disk. The Quartex route is tested only with a synthetic disk.
 - 68000 reference: runs the original game on the Mac, including all eight tracks and a league race.
 - Game code: maths, random numbers, track loading, the player's controls, car physics and position on the track, the engine's pitch, the opponent, collisions between the cars, damage, lap times and the end of a race are translated and match the original.
-- Drawing: the view of the road and everything in front of it (dust, sparks, the car, wheels, flames, chains and messages) match the original pixel for pixel. The strips of tyre that the Amiga shows as hardware sprites are only checked by eye. The dashboard's instruments, track preview and menus are still to do.
+- Drawing: the view of the road and everything in front of it (dust, sparks, the car, wheels, flames, chains and messages) match the original pixel for pixel. The strips of tyre that the Amiga shows as hardware sprites are only checked by eye. The dashboard's instruments and the track preview match too, except that the port shows the icons for who leads and who won the last lap, which version 1.1 draws where they are never seen.
+- Whole races: the port's own main loop matches the original's in every picture, on all eight tracks. A small Mac program plays them. Menus, the league, sound and the Archimedes program are still to do.
 
 ## The code
 
 `src/` is the game, without any part of a machine. `game_state` in `src/state.h` holds everything that belongs to one game, and each routine takes a pointer to it, so several games can run in one program. They share the original's data and the tables made from it, which do not change. A host calls `maths_init()` and `load_graphics()` once, then `init_game()` for each game, and supplies the routines in `src/display.h` and `play_sample()`.
+
+## Playing on the Mac
+
+`sdl/main.c` is a small host that needs SDL3 and `data/game.decrypted`. It has no menus and no sound.
+
+    make build/stuntcar
+    build/stuntcar [practice] [super]
+
+`practice` removes the opponent and `super` chooses the super league. Before a race, up and down choose the track, left and right turn it and space starts. In a race the arrow keys drive, space is boost and P pauses. Escape goes back.
 
 ## The reference
 

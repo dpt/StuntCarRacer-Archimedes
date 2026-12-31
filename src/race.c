@@ -288,7 +288,7 @@ static void check_lap(game_state *g, int car)
 }
 
 /* checkForTieCondition: an exact tie goes to the opponent */
-static int opponent_leads(game_state *g)
+int opponent_leads(game_state *g)
 {
     int player, opponent, lead;
 

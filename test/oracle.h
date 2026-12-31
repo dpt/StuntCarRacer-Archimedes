@@ -33,9 +33,10 @@ static void call(uint32_t address)
     m68k_set_reg(M68K_REG_SR, 0x2700);
     m68k_set_reg(M68K_REG_SP, sp);
     m68k_set_reg(M68K_REG_PC, address);
-    for (limit = 10000000; m68k_get_reg(NULL, M68K_REG_PC) != RETURN_TO; limit--) {
+    /* Running on past the return only repeats the branch, so take many instructions at once. */
+    for (limit = 200000; m68k_get_reg(NULL, M68K_REG_PC) != RETURN_TO; limit--) {
         if (limit == 0) die("routine did not return");
-        m68k_execute(1);
+        m68k_execute(SLICE);
     }
 }
 

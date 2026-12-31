@@ -275,6 +275,7 @@ void draw_hole(game_state *from, int n, int is_new) { check_game(from); event(EV
 void draw_lap_time(game_state *from, int slot, int row, int hundredths) { check_game(from); event(EVENT(LAP_TIME, slot, row, hundredths)); }
 void draw_lap_number(game_state *from, int lap) { check_game(from); event(EVENT(LAP_NUMBER, 0, 0, lap)); }
 void draw_icon(game_state *from, int icon) { check_game(from); event(EVENT(ICON, 0, 0, icon)); }
+void draw_fuel(game_state *from) { check_game(from); }     /* test/panel.c */
 
 int damage_bar_solid(game_state *from, int x, int y)
 {

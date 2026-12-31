@@ -31,9 +31,15 @@ static void place_x(game_state *g, int point, int x, int y)
 {
     polar direction;
 
-    direction = angle_of(x, y);
+    if (g->scene.is_preview) {          /* half the size, and flatter */
+        y >>= 1;
+        g->scene.depth = W(y + 0x3100);
+        direction = angle_of(x >> 1, W((y >> 1) + 0x4900));
+    } else {
+        direction = angle_of(x, y);
+        g->scene.depth = magnitude(x, y, direction.ratio);
+    }
     VIEW_X[point] = W(direction.angle - g->cameraYawPerspectiveOffset) >> 3;
-    g->scene.depth = magnitude(x, y, direction.ratio);
 }
 
 static void place_y(game_state *g, int point, int height)
@@ -44,7 +50,10 @@ static void place_y(game_state *g, int point, int height)
 /* transformCoordinate */
 static void place_height(game_state *g, int point)
 {
-    place_y(g, point, W(g->cameraHeightBaseline - HEIGHT[point]) >> 2);
+    int height;
+
+    height = W(g->cameraHeightBaseline - HEIGHT[point]) >> 2;
+    place_y(g, point, g->scene.is_preview ? scale(height, 0x4c1b) : height);
 }
 
 /* applyScreenSpaceRotation: roll the view. */
@@ -297,9 +306,9 @@ static void add_ground_point(game_state *g, int point, const int *previous)
     side = point & 1;
     before = previous[side];
     if (before < 0) {
-        if (!g->offRoadSideFlags || ((g->offRoadSideFlags ^ point << 1) & 2)) return;
+        if (!g->scene.is_preview && (!g->offRoadSideFlags || ((g->offRoadSideFlags ^ point << 1) & 2))) return;
     } else {
-        if (before < 2) before = LAST_X + side;
+        if (before < 2 && !g->scene.is_preview) before = LAST_X + side;
         bend = side ? W(VIEW_X[point] - VIEW_X[before]) : W(VIEW_X[before] - VIEW_X[point]);
         if (bend < 0) return;
     }
@@ -523,7 +532,7 @@ static void add_sections(game_state *g, int point, int is_first)
             s = &g->sections[g->section_count];
             alternate = (g->segmentAlternateFlag ^ point) & 2;
             flags = g->segmentProcessedFlags[point * 2];
-            bend_down(g, point);
+            if (!is_first || !g->scene.is_preview) bend_down(g, point);
             if (!is_first) add_edges(g, s, point, previous);
             is_first = 0;
             if (alternate && (flags & 0xc0) == 0x80) s->line[LEFT_POST] = s->line[RIGHT_POST] = NO_LINE;
@@ -744,6 +753,33 @@ void build_scene(game_state *g)
     g->far_section = g->section_count;
     add_far_sections(g);
     if (!NEGATIVE(g->selectedTrackInDivision)) g->opponent_section = -1;
+}
+
+/* renderTrackPreviewSegment: one segment on its own, as sections from the lowest up. */
+void build_preview_segment(game_state *g, int segment)
+{
+    int previous[2], last;
+
+    g->currentSegmentIndex = segment;
+    g->visibilityAccumulator = 0;
+    g->segmentDepthCounter = 0;
+    g->renderingLoopIndex = 0;
+    g->line_end = 0;
+    g->section_count = FIRST_PREVIEW_SECTION;
+    previous[0] = previous[1] = -1;
+    g->scene.is_preview = 1;
+    place_segment(g, 0, previous, 0);
+    last = g->maxSegmentIndex;
+    g->segmentProcessedFlags[0] = g->segmentProcessedFlags[last * 2] = 0;
+    add_sections(g, 0, 1);
+    g->scene.is_preview = 0;
+    g->far_section = g->section_count;
+    g->opponent_section = -1;
+
+    /* Which side to draw first: the left, unless some cross-section is seen from behind. */
+    g->renderingOrderMode = 0xe0;
+    g->offsetFromRoadCenter = -0x8000;
+    if (VIEW_Y[0] > VIEW_Y[1] || VIEW_Y[8] > VIEW_Y[9] || VIEW_Y[last] > VIEW_Y[last + 1]) g->offsetFromRoadCenter = 0;
 }
 
 /* ---- The opponent's car ---- */

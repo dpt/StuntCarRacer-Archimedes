@@ -34,6 +34,13 @@ void draw_graphic(uint32_t *screen, int number, int x, int y, int rows);
 /* The same at its own place. */
 void draw_placed(uint32_t *screen, int number);
 
+/* All of a graphic at a place anywhere on the screen; x is a multiple of 8. */
+void draw_fixed(uint32_t *screen, int number, int x, int y);
+
+void draw_background(uint32_t *screen);
+
+void fill_box(uint32_t *screen, int x, int y, int width, int height, int colour);
+
 /* The Amiga's sprite for a wheel, in the nearest colours. */
 void draw_sprite(uint32_t *screen, int number, int y);
 

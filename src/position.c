@@ -87,8 +87,8 @@ void transform_segment(game_state *g, int segment)
     if (g->cameraRotationFlags & 0x80) z = -z;
     g->square_x = (int8_t) x;
     g->square_z = (int8_t) z;
-    g->baseCoordinateX = W((x * 8 + g->cameraGridOffsetXHigh) << 8 | LOW(g->baseCoordinateX));
-    g->baseCoordinateY = W((z * 8 + g->cameraGridOffsetZHigh) << 8 | LOW(g->baseCoordinateY));
+    g->baseCoordinateX = W((x * 8 + g->cameraGridOffsetXHigh) * 256 | LOW(g->baseCoordinateX));
+    g->baseCoordinateY = W((z * 8 + g->cameraGridOffsetZHigh) * 256 | LOW(g->baseCoordinateY));
 }
 
 /*
@@ -189,7 +189,7 @@ static void apply_segment_geometry(game_state *g)
         angle = direction.angle + (g->cameraRotationFlags << 8) + 0x8000;
         g->segmentTargetAngle = W(angle + 0x4000 - (g->trackDirectionInversionFlag << 8));
 
-        along = scale(absolute(W(angle - (word_at(p + 6) << 6) - slope)), p[8] << 7);
+        along = scale(absolute(W(angle - word_at(p + 6) * 64 - slope)), p[8] << 7);
         shift = 1 - (g->segmentSteeringFlags & 3);
         along = shift < 0 ? along << -shift : (along & 0xffff) >> shift;
         g->forwardRoadPosition = W(along);

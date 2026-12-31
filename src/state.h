@@ -55,6 +55,7 @@
     X(B, fuelConsumptionTimer,             0x0d43d, 1) \
     X(B, drawBridgeActive,                 0x0d43f, 1) \
     X(B, restartTimerCountdown,            0x0d441, 1) \
+    X(B, framesToProcess,                  0x0d442, 1) \
     X(B, aiEnabled,                        0x0d444, 1) \
     X(B, boundaryCollisionDirectionFlag,   0x0d445, 1) \
     X(B, collisionActiveFlag,              0x0d446, 1) \
@@ -290,6 +291,7 @@
     X(B, lapSeconds,                       0x0e220, 24) /* lapTimeSeconds */ \
     X(B, lapHundredths,                    0x0e238, 24) /* lapTimeSubseconds */ \
     X(B, segmentVisibilityData,            0x0e252, 100) \
+    X(B, playerHolePositions,              0x0e336, 12) \
     X(B, playerNames,                      0x105ab, 192) \
     X(B, lapRecordName,                    0x50548, 12) /* in menuTextStrings */ \
     X(B, raceRecordName,                   0x50555, 12) /* in menuTextStrings */
@@ -325,6 +327,7 @@ typedef struct {
     int left, right;                    /* right comes just before left in the ring */
 } bottom;
 
+#define FIRST_PREVIEW_SECTION 3         /* minimumRenderQueueOffset / 32 */
 #define MAX_SECTIONS   52               /* renderCommandQueue */
 #define LAST_SECTION   47               /* stop adding here */
 #define OPPONENT_LINES 36
@@ -340,6 +343,7 @@ typedef struct {
     STATE(STATE_FIELD)
     random_state random;                /* offset 0x53ea2 */
     int          infinite_boost;        /* set by the front end */
+    uint32_t    *screen[2];             /* set by the host: two pictures, or one twice */
     int          square_x, square_z;    /* the segment's square, relative to the car's */
 
     /* What scene.c finds for paint.c to draw. */
@@ -351,6 +355,7 @@ typedef struct {
 
     /* Only for use inside scene.c. */
     struct {
+        int is_preview;                 /* segmentConfigLoadedFlag */
         int depth;                      /* perspectiveDepthDivisor */
         int near_height[2];             /* lbW00D434: the cross-section behind the car */
         int last_point;                 /* lbB056DC0 */
@@ -365,6 +370,8 @@ typedef struct {
         uint32_t *view;                 /* viewportTopAddress */
         uint32_t  colour;               /* in all pixels of a word */
         int       is_car;               /* trackRenderingEnableFlag */
+        int       trim, side;           /* trackColorIndex1 and 2 */
+        int       is_plain;             /* segmentRenderingFlag: sides in the trim's colour */
         int       section;              /* renderCommandQueueOffset / 32 */
         int       current;              /* currentSegmentQueueOffset / 32 */
         int       barrier;              /* barrierSegmentQueueOffset / 32 */

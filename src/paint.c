@@ -330,11 +330,9 @@ static int close_ring(game_state *g, int x1, int y1, int x2, int y2, int kind)
 
 /* ---- The road ---- */
 
-/* trackColorIndex1 and 2, which differ in the super league */
-static int trim_colour(game_state *g) { return g->currentPlayerContext ? 0 : 9; }
 static int side_colour(game_state *g, int s)
 {
-    return !(g->sections[s].segment & 1) ? SIDE : g->currentPlayerContext ? 8 : 10;
+    return g->paint.is_plain ? g->paint.trim : g->sections[s].segment & 1 ? g->paint.side : SIDE;
 }
 
 /* extractVertexCoordinates: the end of a line, or its start if it was swapped. */
@@ -480,7 +478,7 @@ static void side(game_state *g, int kind)
     }
     for (s = g->paint.section; s != g->paint.current; s--) {
         if (g->sections[s].colour & 0x80 || g->sections[s].colour == 3) continue;
-        draw_edge(g, g->sections[s].line[post], trim_colour(g));
+        draw_edge(g, g->sections[s].line[post], g->paint.trim);
     }
 }
 
@@ -553,7 +551,7 @@ static void far_road(game_state *g)
 }
 
 /* renderTrackNear */
-static void near_road(game_state *g)
+static void near_road(game_state *g, int lowest)
 {
     int is_left;
 
@@ -563,6 +561,7 @@ static void near_road(game_state *g)
     for (; g->paint.section > 0; g->paint.section = g->paint.current) {
         g->paint.current = g->paint.section - 1;
         while (g->paint.current > 0 && g->sections[g->paint.current].flags & 0x80) g->paint.current--;
+        if (g->paint.current < lowest) return;
         if (!g->renderingOrderMode) {
             side(g, RIGHT_SIDE);
             side(g, LEFT_SIDE);
@@ -677,15 +676,27 @@ static void mountains(game_state *g)
         if (angle >= 0x2c) continue;
         silhouette = silhouettes[p[i * 2 + 1]];
         mountain(g, game_data + silhouette[0], game_data + silhouette[1],
-                 W(((angle - 0x1c) << 8) - (g->cameraAngle[1] & 0xfe)) >> 3, W(-(g->viewportCenterY >> 3)));
+                 W((angle - 0x1c) * 256 - (g->cameraAngle[1] & 0xfe)) >> 3, W(-(g->viewportCenterY >> 3)));
     }
 }
 
 void paint_scene(game_state *g, uint32_t *view)
 {
     g->paint.view = view;
+    g->paint.trim = g->currentPlayerContext ? 0 : 9;
+    g->paint.side = g->currentPlayerContext ? 8 : 10;
     horizon(g);
     mountains(g);
     far_road(g);
-    near_road(g);
+    near_road(g, 0);
+}
+
+void paint_preview_segment(game_state *g, uint32_t *view)
+{
+    g->paint.view = view;
+    g->paint.trim = g->currentPlayerContext ? 8 : 9;
+    g->paint.side = g->currentPlayerContext ? 4 : 10;
+    g->paint.is_plain = !(g->segmentSteeringFlags & 0xc0) && !(g->trackHeightDifference & 0x40);
+    near_road(g, FIRST_PREVIEW_SECTION);
+    g->paint.is_plain = 0;
 }

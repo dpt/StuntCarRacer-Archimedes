@@ -26,6 +26,11 @@ build/Spike,ff8: build/spike.elf
 build/SpikeAuto,ff8: build/spikeauto.elf
 	$(CROSS)objcopy -O binary $< '$@'
 
+# The Mac host. It needs SDL3.
+GAME = $(wildcard src/*.c)
+build/stuntcar: sdl/main.c $(GAME) $(wildcard src/*.h) | build
+	cc -std=gnu99 -O2 -Wall -Wextra -o $@ sdl/main.c $(GAME) $$(pkg-config --cflags --libs sdl3)
+
 clean:
 	rm -rf build
 

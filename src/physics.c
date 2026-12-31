@@ -399,7 +399,7 @@ static int limit_displacement(int v)
 static int spring_angle(game_state *g, int component, int sign)
 {
     if (sign < 0) component = -component;
-    return scale(g->averageWheelVelocity, W(component << 7));
+    return scale(g->averageWheelVelocity, W(component * 128));
 }
 
 /* calculateSuspensionSpringForces */
@@ -468,8 +468,8 @@ static int roll_car(game_state *g, int rate)
         target = 0xf4;
     }
     if (HIGH(g->raceStartRoll) != target)
-        g->raceStartRoll = W(g->raceStartRoll + per_step(W(rate << 8)));
-    g->cameraAngle[Z] = W(g->raceStartRoll - (g->offsetFromRoadCenter << 5));
+        g->raceStartRoll = W(g->raceStartRoll + per_step(W(rate * 256)));
+    g->cameraAngle[Z] = W(g->raceStartRoll - (g->offsetFromRoadCenter * 32));
     g->targetPitchRate = 0;
     return HIGH(g->raceStartRoll) == target;
 }
