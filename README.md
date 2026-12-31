@@ -9,7 +9,7 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Toolchain and hardware spike: working on an emulated A3000.
 - Data extraction: works with the original PAL disk. The Quartex route is tested only with a synthetic disk.
 - 68000 reference: runs the original game on the Mac, including all eight tracks and a league race.
-- Game code: maths, random numbers, track loading and the player's car physics are translated and match the original. Everything else is still to do.
+- Game code: maths, random numbers, track loading, the player's car physics and its position on the track are translated and match the original. Everything else is still to do.
 
 ## The reference
 
@@ -28,7 +28,7 @@ Then:
 
 `symbols.py` matches every source instruction with the slave, so it also proves that the two agree. Commit `aac267a` is version 1.1; later source adds Enhanced Graphics.
 
-`test/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. The physics test runs the C version beside the original at every step of nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables.
+`test/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. `test/races.c` runs the C version beside the original in nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables.
 
 `build/ref` plays a script of joystick and key presses and saves screenshots or memory. `ref/scenarios.py` writes ten such scripts. `ref/layout.txt` lists every data block and how the program used it in those runs; "unused" means only that these runs did not reach it.
 

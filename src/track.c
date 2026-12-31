@@ -10,7 +10,6 @@
 #define TRACK_GEOMETRY   0x10882
 #define GEOMETRY_OFFSETS 0x108a2
 #define TRACK_OFFSETS    0x109a2
-#define GEOMETRY_TYPES   0x109c2
 #define SPECIAL_SEGMENTS 0x4cbc4
 
 game_state     g;
@@ -25,7 +24,7 @@ static int geometry_offset(int index)
 }
 
 /* Offsets in the track data are little-endian and relative to $B100. */
-static const uint8_t *geometry(int offset)
+const uint8_t *geometry(int offset)
 {
     return game_data + TRACK_GEOMETRY + (((LOW(offset) << 8 | offset >> 8) - 0xb100) & 0xffff);
 }
@@ -99,6 +98,15 @@ int track_point(int index)
 }
 
 /* ---- Loading a track ---- */
+
+/* initializeLookupTables: which segment is on each square of the map. */
+void build_segment_grid(void)
+{
+    int i;
+
+    for (i = 0; i < 256; i++) g.trackSegmentGrid[i] = 0xff;
+    for (i = 0; i < g.numTrackSegments; i++) g.trackSegmentGrid[g.trackSegmentCoordinates[i]] = i;
+}
 
 /* initializeTrackDifficultyParameters. The super league has its own values. */
 static void set_difficulty(void)

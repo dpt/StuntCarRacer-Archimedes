@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build and run the tests that compare the port with the original code.
 # Needs ref/build.sh, the files in data/, build/symbols.txt and, for the
-# physics, the recorded races in build/scripts and build/runs.
+# races, the recorded races in build/scripts and build/runs.
 set -e
 cd "$(dirname "$0")/.."
 core="build/m68k/ops.o build/m68k/dasm.o build/m68k/softfloat.o"
@@ -13,7 +13,7 @@ compile() {
     test/$t.c "$@" $cpu $core -lz 2>&1 | grep -v 'ld: warning' || true
 }
 compile maths build/m68k/cpu.o src/maths.c
-compile physics build/m68k-hook/cpu.o src/physics.c src/track.c src/maths.c
+compile races build/m68k-hook/cpu.o src/position.c src/physics.c src/track.c src/maths.c
 compile track build/m68k/cpu.o src/track.c src/maths.c
 
 # One process for each race; each prints one line, or its differences.
@@ -22,7 +22,7 @@ build/test-maths & pids="$pids $!"
 build/test-track & pids="$pids $!"
 for f in build/scripts/*.txt build/runs/track*/*.mem; do
   case $f in *title*|*menu*) continue;; esac
-  build/test-physics $f & pids="$pids $!"
+  build/test-races $f & pids="$pids $!"
 done
 failed=0
 for p in $pids; do wait $p || failed=1; done

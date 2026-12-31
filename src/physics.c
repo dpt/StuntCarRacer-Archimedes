@@ -13,18 +13,6 @@
 #define GROUND           0x1000         /* height of the ground */
 
 enum { FRONT_LEFT, FRONT_RIGHT, REAR };
-enum { X, Y, Z };
-
-static int absolute(int v)
-{
-    return v < 0 ? W(-v) : v;
-}
-
-/* Signed 1.15 multiply. */
-static int scale(int a, int b)
-{
-    return W(a * b >> 15);
-}
 
 static int per_step(int v)
 {
@@ -315,7 +303,7 @@ static void calculate_steering(void)
     distance = absolute(angle) & 0xffff;
     g.segmentProgressDistance = distance;
     g.steeringScaleFactor = distance < 0x800 ? distance << 4 : 0x7fff;
-    if (LOW(g.trackModeParameter - g.trackProgressionByte) < 2) {
+    if (LOW(g.trackModeParameter - HIGH(g.trackProgressionByte)) < 2) {
         advance_segment();
         load_segment_configuration(g.currentSegmentIndex);
     }

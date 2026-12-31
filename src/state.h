@@ -20,149 +20,175 @@
  * Vectors are in the order x, y, z.
  */
 #define STATE(X) \
-    X(B, sampleImpactVolume,             0x0d005, 1) \
-    X(B, trackWidthMultiplier,           0x0d401, 1) \
-    X(B, trackProgressionByte,           0x0d40a, 1) \
-    X(W, forwardRoadPosition,            0x0d410, 1) /* lbW00D410 */ \
-    X(B, playerSegmentIndex,             0x0d41c, 1) \
-    X(B, collisionActiveFlag,            0x0d446, 1) \
-    X(B, segmentSteeringFlags,           0x0d44d, 1) \
-    X(B, accumulatedForce,               0x0d44f, 3) \
-    X(B, damageAccumulationActive,       0x0d454, 1) \
-    X(B, highCompressionFrameCount,      0x0d456, 1) \
-    X(B, trackSegmentLimitDoubled,       0x0d459, 1) \
-    X(B, maxSegmentIndexDoubled,         0x0d45a, 1) \
-    X(B, trackDirectionMultiplier,       0x0d45d, 1) \
-    X(B, wheelOutOfLateralBoundsFlag,    0x0d465, 1) \
-    X(B, trackModeParameter,             0x0d46a, 1) \
-    X(B, raceActiveFlag,                 0x0d470, 1) \
-    X(B, frameProcessingFlag,            0x0d472, 1) \
-    X(B, crashRecoveryTimer,             0x0d474, 1) \
-    X(B, raceCompletionCheckFlag,        0x0d475, 1) \
-    X(B, geometryFormatFlag,             0x0d479, 1) \
-    X(B, segmentOrientationPrimary,      0x0d47b, 1) \
-    X(B, hardImpactCount,                0x0d47d, 1) \
-    X(B, wheelMovementActive,            0x0d47e, 1) \
-    X(B, currentSegmentIndex,            0x0d485, 1) \
-    X(B, trackGeometryTypeIndex,         0x0d486, 1) \
-    X(B, gameMessageActiveFlag,          0x0d48e, 1) \
-    X(B, trackSegmentLimit,              0x0d497, 1) \
-    X(B, maxSegmentIndex,                0x0d498, 1) \
-    X(B, renderingOrderMode,             0x0d49a, 1) \
-    X(B, offTrackStateFlags,             0x0d49c, 1) \
-    X(B, playerLateralPosition,          0x0d4a1, 1) \
-    X(B, segmentDataIndexScaled,         0x0d4a3, 1) \
-    X(B, steepPitchFlag,                 0x0d4ab, 1) /* lbB00D4AB */ \
-    X(B, opponentAheadFlag,              0x0d4b8, 1) \
-    X(B, rollTransitionFlag,             0x0d4c1, 1) \
-    X(B, raceStartComplete,              0x0d4c4, 1) \
-    X(B, steeringInputDirection,         0x0d4c6, 1) \
-    X(B, draftingTimer,                  0x0d4c7, 1) \
-    X(B, frameThrottleFlag,              0x0d4cd, 1) \
-    X(B, segmentBaseSteeringOffset,      0x0d4d4, 1) \
-    X(B, segmentOrientationAlternate,    0x0d4d9, 1) \
-    X(B, wheelBouncePhaseAccumulator,    0x0d4da, 1) \
-    X(B, segmentAlternateFlag,           0x0d4dc, 1) \
-    X(B, raceStartTimer,                 0x0d4df, 1) \
-    X(B, trackSideIndicator,             0x0d4e1, 1) \
-    X(W, aiCurrentSpeed,                 0x0d4ee, 1) \
-    X(W, raceStartRoll,                  0x0d500, 1) \
-    X(W, segmentBezierOffset1,           0x0d50e, 1) \
-    X(W, segmentBezierOffset2,           0x0d510, 1) \
-    X(W, lateralPositionOutOfBounds,     0x0d522, 1) \
-    X(U, segmentProgressDistance,        0x0d52a, 1) \
-    X(B, reverseDirectionFlag,           0x0d532, 1) \
-    X(U, maxCompressionVelocity,         0x0d53a, 1) \
-    X(U, steeringScaleFactor,            0x0d53c, 1) \
-    X(W, forwardPositionIntermediate,    0x0d540, 1) /* low byte: segmentBlendParam */ \
-    X(W, viewportCenterY,                0x0d542, 1) \
-    X(B, trackDirectionInversionFlag,    0x0d544, 1) \
-    X(B, segmentSlopeFlags,              0x0d54a, 1) \
-    X(B, lateralTrackPosition,           0x0d54d, 1) \
-    X(W, offsetFromRoadCenter,           0x0d55a, 1) \
-    X(W, lateralRoadPosition,            0x0d55c, 1) \
-    X(W, trackSurfaceHeight,             0x0d55e, 1) \
-    X(U, wheelSpeed,                     0x0d560, 1) \
-    X(U, primaryGeometryOffset,          0x0d58c, 1) \
-    X(U, alternateGeometryOffset,        0x0d590, 1) \
-    X(L, trackSurface,                   0x0d594, 3) \
-    X(L, trackOffsetAdjustment,          0x0d5a0, 1) /* byte 2: postWreckStateFlag */ \
-    X(L, wheelHeight,                    0x0d5a4, 3) \
-    X(L, suspensionTravel,               0x0d5b0, 3) \
-    X(U, geometryDatabaseOffset,         0x0d5bc, 1) \
-    X(W, carHeightPosition,              0x0d5d0, 1) \
-    X(L, cameraWorld,                    0x0d5d8, 3) \
-    X(W, cameraAngle,                    0x0d5e4, 3) \
-    X(W, worldSpeed,                     0x0d5ea, 3) \
-    X(W, rotationSpeed,                  0x0d5f0, 3) \
-    X(W, worldAcceleration,              0x0d5f6, 3) \
-    X(W, angularAcceleration,            0x0d5fc, 3) \
-    X(W, wheelCornerX,                   0x0d602, 3) \
-    X(W, wheelCornerY,                   0x0d608, 3) \
-    X(W, baseTargetRoll,                 0x0d60e, 1) \
-    X(W, baseRollAngle,                  0x0d610, 1) \
-    X(W, additionalYawOffset,            0x0d612, 1) \
-    X(W, clampedSuspension,              0x0d614, 3) \
-    X(W, previousSuspension,             0x0d61a, 3) \
-    X(W, suspensionVelocity,             0x0d620, 3) \
-    X(W, targetPitchRate,                0x0d626, 1) \
-    X(W, targetRollRate,                 0x0d628, 1) \
-    X(W, gasOutputAccumulatorValue,      0x0d62a, 1) \
-    X(W, carLocalVelocity,               0x0d62c, 3) \
-    X(W, adjustedRollAngle,              0x0d632, 1) \
-    X(W, adjustedPitchAngle,             0x0d634, 1) \
-    X(W, adjustedYawAngle,               0x0d636, 1) \
-    X(W, averageWheelVelocity,           0x0d638, 1) \
-    X(W, transformedAngularVelocity,     0x0d63a, 3) \
-    X(W, rollSpringAngle,                0x0d640, 1) \
-    X(W, pitchSpringAngle,               0x0d642, 1) \
-    X(W, yawSpringAngle,                 0x0d644, 1) \
-    X(W, trackYawSpringAngle,            0x0d646, 1) /* lbW00D646 */ \
-    X(W, rollDisplacement,               0x0d648, 1) \
-    X(W, pitchReferenceZero,             0x0d64a, 1) \
-    X(W, pitchDisplacement,              0x0d64c, 1) \
-    X(B, rollSpringComponent,            0x0d64e, 1) \
-    X(B, pitchSpringComponent,           0x0d650, 1) \
-    X(B, yawSpringComponent,             0x0d652, 1) \
-    X(W, lateralOpponentCollisionForce,  0x0d654, 1) \
-    X(W, verticalOpponentCollisionForce, 0x0d656, 1) \
-    X(W, forwardOpponentCollisionForce,  0x0d658, 1) \
-    X(W, segmentTargetAngle,             0x0d65a, 1) \
-    X(W, carSpeedMagnitude,              0x0d65c, 1) \
-    X(W, opponentWheelVelocity,          0x0d676, 3) \
-    X(W, matrix,                         0x0db30, 36) /* lbL00DB30 */ \
-    X(B, segmentGeometryIndices,         0x0ddc0, 100) \
+    X(B, sampleImpactVolume,              0x0d005, 1) \
+    X(B, trackWidthMultiplier,            0x0d401, 1) \
+    X(B, trackViewOffsetX,                0x0d404, 1) \
+    X(B, trackViewOffsetY,                0x0d406, 1) \
+    X(B, subGridOffsetX,                  0x0d407, 1) \
+    X(B, subGridOffsetZ,                  0x0d409, 1) \
+    X(W, trackProgressionByte,            0x0d40a, 1) \
+    X(W, trackProgressionOffset,          0x0d40e, 1) \
+    X(W, forwardRoadPosition,             0x0d410, 1) /* lbW00D410 */ \
+    X(B, playerSegmentIndex,              0x0d41c, 1) \
+    X(W, baseCoordinateX,                 0x0d422, 1) /* low byte: cameraGridOffsetXLow */ \
+    X(W, baseCoordinateY,                 0x0d426, 1) /* low byte: cameraGridOffsetZLow */ \
+    X(B, cameraGridOffsetXHigh,           0x0d42e, 1) \
+    X(B, cameraGridOffsetZHigh,           0x0d432, 1) \
+    X(B, restartTimerCountdown,           0x0d441, 1) \
+    X(B, collisionActiveFlag,             0x0d446, 1) \
+    X(B, segmentSteeringFlags,            0x0d44d, 1) \
+    X(B, accumulatedForce,                0x0d44f, 3) \
+    X(B, damageAccumulationActive,        0x0d454, 1) \
+    X(B, highCompressionFrameCount,       0x0d456, 1) \
+    X(B, segmentDepthCounter,             0x0d458, 1) \
+    X(B, trackSegmentLimitDoubled,        0x0d459, 1) \
+    X(B, maxSegmentIndexDoubled,          0x0d45a, 1) \
+    X(B, trackDirectionMultiplier,        0x0d45d, 1) \
+    X(B, renderingLoopIndex,              0x0d460, 1) \
+    X(B, wheelOutOfLateralBoundsFlag,     0x0d465, 1) \
+    X(B, trackModeParameter,              0x0d46a, 1) \
+    X(B, raceActiveFlag,                  0x0d470, 1) \
+    X(B, frameProcessingFlag,             0x0d472, 1) \
+    X(B, crashRecoveryTimer,              0x0d474, 1) \
+    X(B, raceCompletionCheckFlag,         0x0d475, 1) \
+    X(B, geometryFormatFlag,              0x0d479, 1) \
+    X(B, segmentOrientationPrimary,       0x0d47b, 1) \
+    X(B, hardImpactCount,                 0x0d47d, 1) \
+    X(B, wheelMovementActive,             0x0d47e, 1) \
+    X(B, currentSegmentIndex,             0x0d485, 1) \
+    X(B, trackGeometryTypeIndex,          0x0d486, 1) \
+    X(B, gameMessageActiveFlag,           0x0d48e, 1) \
+    X(B, trackSegmentLimit,               0x0d497, 1) \
+    X(B, maxSegmentIndex,                 0x0d498, 1) \
+    X(B, renderingOrderMode,              0x0d49a, 1) \
+    X(B, lastValidSegmentIndex,           0x0d49b, 1) \
+    X(B, offTrackStateFlags,              0x0d49c, 1) \
+    X(B, prevSegmentDepthCounter,         0x0d49e, 1) \
+    X(B, prevTrackProgressionOffset,      0x0d49f, 1) \
+    X(B, playerLateralPosition,           0x0d4a1, 1) \
+    X(B, segmentDataIndexScaled,          0x0d4a3, 1) \
+    X(B, steepPitchFlag,                  0x0d4ab, 1) /* lbB00D4AB */ \
+    X(B, opponentAheadFlag,               0x0d4b8, 1) \
+    X(B, rollTransitionFlag,              0x0d4c1, 1) \
+    X(B, raceStartComplete,               0x0d4c4, 1) \
+    X(B, steeringInputDirection,          0x0d4c6, 1) \
+    X(B, draftingTimer,                   0x0d4c7, 1) \
+    X(B, frameThrottleFlag,               0x0d4cd, 1) \
+    X(B, offRoadSideFlags,                0x0d4d1, 1) \
+    X(B, segmentBaseSteeringOffset,       0x0d4d4, 1) \
+    X(B, segmentOrientationAlternate,     0x0d4d9, 1) \
+    X(B, wheelBouncePhaseAccumulator,     0x0d4da, 1) \
+    X(B, segmentAlternateFlag,            0x0d4dc, 1) \
+    X(B, raceStartTimer,                  0x0d4df, 1) \
+    X(B, trackSideIndicator,              0x0d4e1, 1) \
+    X(B, chainLiftVelocity,               0x0d4e9, 1) \
+    X(B, chainVerticalPosition,           0x0d4ea, 1) \
+    X(W, aiCurrentSpeed,                  0x0d4ee, 1) \
+    X(B, trackHeightDifference,           0x0d4f2, 1) /* quarter turns, not a height */ \
+    X(W, cameraHeightBaseline,            0x0d4fa, 1) \
+    X(W, raceStartRoll,                   0x0d500, 1) \
+    X(W, segmentBezierOffset1,            0x0d50e, 1) \
+    X(W, segmentBezierOffset2,            0x0d510, 1) \
+    X(W, lateralPositionOutOfBounds,      0x0d522, 1) \
+    X(U, visibilityAccumulator,           0x0d526, 1) \
+    X(U, prevVisibilityAccumulator,       0x0d528, 1) \
+    X(U, segmentProgressDistance,         0x0d52a, 1) \
+    X(W, cameraYawPerspectiveOffset,      0x0d52e, 1) \
+    X(B, cameraRotationFlags,             0x0d530, 1) \
+    X(B, reverseDirectionFlag,            0x0d532, 1) \
+    X(U, maxCompressionVelocity,          0x0d53a, 1) \
+    X(U, steeringScaleFactor,             0x0d53c, 1) \
+    X(W, forwardPositionIntermediate,     0x0d540, 1) /* low byte: segmentBlendParam */ \
+    X(W, viewportCenterY,                 0x0d542, 1) \
+    X(B, trackDirectionInversionFlag,     0x0d544, 1) \
+    X(B, segmentSlopeFlags,               0x0d54a, 1) \
+    X(B, lateralTrackPosition,            0x0d54d, 1) \
+    X(W, offsetFromRoadCenter,            0x0d55a, 1) \
+    X(W, lateralRoadPosition,             0x0d55c, 1) \
+    X(W, trackSurfaceHeight,              0x0d55e, 1) \
+    X(U, wheelSpeed,                      0x0d560, 1) \
+    X(U, primaryGeometryOffset,           0x0d58c, 1) \
+    X(U, alternateGeometryOffset,         0x0d590, 1) \
+    X(L, trackSurface,                    0x0d594, 3) \
+    X(L, trackOffsetAdjustment,           0x0d5a0, 1) /* byte 2: postWreckStateFlag */ \
+    X(L, wheelHeight,                     0x0d5a4, 3) \
+    X(L, suspensionTravel,                0x0d5b0, 3) \
+    X(U, geometryDatabaseOffset,          0x0d5bc, 1) \
+    X(W, carHeightPosition,               0x0d5d0, 1) \
+    X(L, cameraWorld,                     0x0d5d8, 3) \
+    X(W, cameraAngle,                     0x0d5e4, 3) \
+    X(W, worldSpeed,                      0x0d5ea, 3) \
+    X(W, rotationSpeed,                   0x0d5f0, 3) \
+    X(W, worldAcceleration,               0x0d5f6, 3) \
+    X(W, angularAcceleration,             0x0d5fc, 3) \
+    X(W, wheelCornerX,                    0x0d602, 3) \
+    X(W, wheelCornerY,                    0x0d608, 3) \
+    X(W, baseTargetRoll,                  0x0d60e, 1) \
+    X(W, baseRollAngle,                   0x0d610, 1) \
+    X(W, additionalYawOffset,             0x0d612, 1) \
+    X(W, clampedSuspension,               0x0d614, 3) \
+    X(W, previousSuspension,              0x0d61a, 3) \
+    X(W, suspensionVelocity,              0x0d620, 3) \
+    X(W, targetPitchRate,                 0x0d626, 1) \
+    X(W, targetRollRate,                  0x0d628, 1) \
+    X(W, gasOutputAccumulatorValue,       0x0d62a, 1) \
+    X(W, carLocalVelocity,                0x0d62c, 3) \
+    X(W, adjustedRollAngle,               0x0d632, 1) \
+    X(W, adjustedPitchAngle,              0x0d634, 1) \
+    X(W, adjustedYawAngle,                0x0d636, 1) \
+    X(W, averageWheelVelocity,            0x0d638, 1) \
+    X(W, transformedAngularVelocity,      0x0d63a, 3) \
+    X(W, rollSpringAngle,                 0x0d640, 1) \
+    X(W, pitchSpringAngle,                0x0d642, 1) \
+    X(W, yawSpringAngle,                  0x0d644, 1) \
+    X(W, trackYawSpringAngle,             0x0d646, 1) /* lbW00D646 */ \
+    X(W, rollDisplacement,                0x0d648, 1) \
+    X(W, pitchReferenceZero,              0x0d64a, 1) \
+    X(W, pitchDisplacement,               0x0d64c, 1) \
+    X(B, rollSpringComponent,             0x0d64e, 1) \
+    X(B, pitchSpringComponent,            0x0d650, 1) \
+    X(B, yawSpringComponent,              0x0d652, 1) \
+    X(W, lateralOpponentCollisionForce,   0x0d654, 1) \
+    X(W, verticalOpponentCollisionForce,  0x0d656, 1) \
+    X(W, forwardOpponentCollisionForce,   0x0d658, 1) \
+    X(W, segmentTargetAngle,              0x0d65a, 1) \
+    X(W, carSpeedMagnitude,               0x0d65c, 1) \
+    X(W, opponentWheelVelocity,           0x0d676, 3) \
+    X(W, matrix,                          0x0db30, 36) /* lbL00DB30 */ \
+    X(B, trackSegmentGrid,                0x0db80, 256) \
+    X(U, debrisParticleYPositions,        0x0dcc0, 32) \
+    X(B, segmentGeometryIndices,          0x0ddc0, 100) \
     X(B, segmentAlternateGeometryIndices, 0x0de24, 100) \
-    X(B, trackSegmentCoordinates,       0x0de88, 100) \
-    X(B, trackSegmentPropertiesTable,    0x0deec, 100) \
-    X(W, segmentInterpolationPoint1,     0x0df50, 100) \
-    X(W, segmentInterpolationPoint2,     0x0e018, 100) \
-    X(W, segmentWorldPositions,         0x0e0e0, 100) \
-    X(B, obstacleSegmentIndices,        0x0e1a8, 32) \
-    X(B, obstacleTypes,                 0x0e1c8, 32) \
-    X(B, trackFeatureData,              0x0e1e8, 32) \
-    X(B, segmentVisibilityData,         0x0e252, 100) \
-    X(B, currentPlayerContext,          0x0e2d0, 1) \
-    X(B, numTrackSegments,               0x0e31a, 1) \
-    X(B, playerSpawnSegment,            0x0e31b, 1) \
-    X(B, lapApproachSegment,            0x0e31c, 1) \
-    X(B, finishLineSegmentIndex,        0x0e31d, 1) \
-    X(W, startWorldPosition,            0x0e31e, 1) \
-    X(B, selectedTrackInDivision,        0x0e322, 1) \
-    X(B, trackMetadataBuffer,           0x0e32a, 4) \
-    X(B, obstacleCount,                 0x0e32e, 1) \
-    X(B, trackFeatureCount,             0x0e32f, 1) \
-    X(B, lapLineSegment,                0x0e332, 1) \
-    X(B, currentTrackID,                 0x0e333, 1) \
-    X(B, currentRaceNumber,             0x0e335, 1) \
-    X(B, gameMessageMode,                0x4ff5a, 1) \
-    X(B, gameMessageIndex,               0x4ff5b, 1) \
-    X(B, additionalPlayerCount,         0x50476, 1) \
-    X(B, impactSoundCooldownTimer,       0x539b6, 1) \
-    X(B, aiLookAheadDistance,           0x555e0, 1) \
-    X(B, aiCorneringSkill,              0x555e1, 1) \
-    X(B, damageFrameLimit,               0x555e2, 1) \
-    X(B, collisionSoundCooldown,         0x557e0, 1)
+    X(B, trackSegmentCoordinates,         0x0de88, 100) \
+    X(B, trackSegmentPropertiesTable,     0x0deec, 100) \
+    X(W, segmentInterpolationPoint1,      0x0df50, 100) \
+    X(W, segmentInterpolationPoint2,      0x0e018, 100) \
+    X(W, segmentWorldPositions,           0x0e0e0, 100) \
+    X(B, obstacleSegmentIndices,          0x0e1a8, 32) \
+    X(B, obstacleTypes,                   0x0e1c8, 32) \
+    X(B, trackFeatureData,                0x0e1e8, 32) \
+    X(B, segmentVisibilityData,           0x0e252, 100) \
+    X(B, currentPlayerContext,            0x0e2d0, 1) \
+    X(B, numTrackSegments,                0x0e31a, 1) \
+    X(B, playerSpawnSegment,              0x0e31b, 1) \
+    X(B, lapApproachSegment,              0x0e31c, 1) \
+    X(B, finishLineSegmentIndex,          0x0e31d, 1) \
+    X(W, startWorldPosition,              0x0e31e, 1) \
+    X(B, selectedTrackInDivision,         0x0e322, 1) \
+    X(B, trackMetadataBuffer,             0x0e32a, 4) \
+    X(B, obstacleCount,                   0x0e32e, 1) \
+    X(B, trackFeatureCount,               0x0e32f, 1) \
+    X(B, lapLineSegment,                  0x0e332, 1) \
+    X(B, currentTrackID,                  0x0e333, 1) \
+    X(B, currentRaceNumber,               0x0e335, 1) \
+    X(B, gameMessageMode,                 0x4ff5a, 1) \
+    X(B, gameMessageIndex,                0x4ff5b, 1) \
+    X(B, additionalPlayerCount,           0x50476, 1) \
+    X(B, impactSoundCooldownTimer,        0x539b6, 1) \
+    X(B, aiLookAheadDistance,             0x555e0, 1) \
+    X(B, aiCorneringSkill,                0x555e1, 1) \
+    X(B, damageFrameLimit,                0x555e2, 1) \
+    X(B, collisionSoundCooldown,          0x557e0, 1)
 
 #define STATE_1(name)   int name;
 #define STATE_3(name)   int name[3];
@@ -170,6 +196,7 @@
 #define STATE_32(name)  int name[32];
 #define STATE_36(name)  int name[36];
 #define STATE_100(name) int name[100];
+#define STATE_256(name) int name[256];
 #define STATE_FIELD(kind, name, offset, count) STATE_##count(name)
 
 typedef struct {
@@ -184,6 +211,19 @@ extern const uint8_t *game_data;        /* the original program's data */
 #define HIGH(x)    ((x) >> 8 & 0xff)
 #define LOW(x)     ((x) & 0xff)
 #define NEGATIVE(byte) ((byte) & 0x80)
+
+enum { X, Y, Z };
+
+static inline int absolute(int v)
+{
+    return v < 0 ? W(-v) : v;
+}
+
+/* Signed 1.15 multiply. */
+static inline int scale(int a, int b)
+{
+    return W(a * b >> 15);
+}
 
 /* Supplied by the host: 2 is a car collision, 3 is an impact. */
 void play_sample(int number);

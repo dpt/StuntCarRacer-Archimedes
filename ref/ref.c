@@ -35,6 +35,7 @@
 #define FRAME_CYCLES 141876      /* 7.09379 MHz / 50 */
 #define SLICE        256
 #define GAME_SIZE    408540
+#define BLOCK        1024
 
 #define A_READ8   0x01
 #define A_READ16  0x02
@@ -50,6 +51,7 @@
 
 static uint8_t  mem[MEM_SIZE];
 static uint8_t  access_map[GAME_SIZE];
+static uint8_t  written[GAME_SIZE / BLOCK + 1];     /* blocks written; tests clear it */
 static uint32_t hunk_base[MAX_HUNKS];
 static uint32_t game_base;
 static int      speed = 1;
@@ -232,6 +234,7 @@ static void note(uint32_t a, int n, int how)
     a -= game_base;
     if (a >= GAME_SIZE) return;
     for (i = 0; i < n && a + i < GAME_SIZE; i++) access_map[a + i] |= i ? how | A_LOW : how;
+    if (how >= A_WRITE8 && a < GAME_SIZE) written[a / BLOCK] = written[(a + n - 1) / BLOCK] = 1;
 }
 
 unsigned int m68k_read_memory_8(unsigned int a)
