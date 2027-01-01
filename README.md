@@ -14,6 +14,7 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Whole races: the port's own main loop matches the original's in every picture, on all eight tracks.
 - Front end: the menus, the league for one to eight players, the results, the hall of fame and the files. Each page matches the original pixel for pixel, except the two pages about files, and so do the league's rules. Left out: the link to another computer, the index of 30 games on a disc, the moment in which a chosen line changes colour and the hidden key that skips a race.
 - Archimedes program: plays the whole game, with sound, on an emulated 8 MHz ARM2 with 2 MB. It draws about 19 pictures a second in a practice race, from about 14 to 24 depending on the view. A whole league season, given up race by race, was played, saved and loaded again there. The joystick is not tested, and nothing has run on real hardware.
+- ARM3: the same program runs on an emulated A5000 (25 MHz ARM3, RISC OS 3.10, 2 MB). A short practice race drew 50 pictures a second, the most that the display allows, and 35 in the heaviest view. The game itself runs at the same speed as on the ARM2. The league, saving and loading are not tested there.
 - Mac program: plays the whole game, with sound.
 
 ## The code
@@ -67,6 +68,18 @@ Then:
 
     cc -O2 -Iinclude -Ilibraries Tests/Bench.c libraries/StuntCarRacer/Engine/*.c -o build/test-bench
     build/test-bench
+
+Results on Arculator, in pictures a second over all eight tracks. Every checksum matched the Mac's.
+
+| Machine | Pictures/s |
+|---|---|
+| A3000, 8 MHz ARM2 | 19.8 |
+| A5000, 25 MHz ARM3, cache off | 30.9 |
+| A5000, 25 MHz ARM3 | 48.4 |
+| A540, 26 MHz ARM3 | 49.2 |
+| A5000 with a 35 MHz ARM3 | 55.4 |
+
+The benchmark does not wait for the display, so it can pass 50.
 
 `build/ref` plays a script of joystick and key presses and saves screenshots or memory. `ref/scenarios.py` writes ten such scripts. `ref/layout.txt` lists every data block and how the program used it in those runs; "unused" means only that these runs did not reach it.
 
