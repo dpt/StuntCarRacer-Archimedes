@@ -39,7 +39,7 @@ Saved leagues and the track records are files in `~/Library/Application Support/
 
 ## Playing on the Archimedes
 
-`make` builds `build/!StuntCar`, a RISC OS application. It puts the parts of `data/game.decrypted` that the game reads into the application's `Data` file, so do not give the result to others. `make package` builds `build/StuntCar.zip` to give away instead: the application without `Data`, `tools/extract.py` to make that file from a disk image, and `apps/riscos/ReadMe`, which explains how. Unpack it on RISC OS, so that the files keep their types. The list of parts is in `tools/extract.py`; if the game starts to read something new, add it there. The program needs 672K of memory and 80K of screen memory, which it claims for itself if it can.
+`make` builds `build/!StuntCar`, a RISC OS application. It puts the parts of `data/game.decrypted` that the game reads into the application's `Data` file, so do not give the result to others. `make package` builds `build/StuntCar.zip` to give away instead: the application without `Data`, `tools/extract.py` to make that file from a disk image, and `apps/riscos/ReadMe`, which explains how. The application has the same text as its `!Help`. Unpack it on RISC OS, so that the files keep their types. The list of parts is in `tools/extract.py`; if the game starts to read something new, add it there. The program needs 672K of memory and 80K of screen memory, which it claims for itself if it can.
 
 The keys are those of the Mac version, with the cursor keys as arrows. Shift and Escape together leave the program from a menu. A joystick works too, if its driver provides `Joystick_Read`.
 
