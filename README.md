@@ -89,6 +89,15 @@ The benchmark does not wait for the display, so it can pass 50.
 
 We use GCC 8.5 because later releases dropped ARMv2. The program links no C library: `apps/riscos/` holds the start-up code, SWI calls, division and the few library routines that the game uses.
 
+## Releases
+
+GitHub Actions checks each push to `main` and each pull request: it builds the Mac program and the Archimedes package, and keeps `StuntCar.zip` with the run. It cannot run the comparisons with the original or the benchmark, which need the game's data. So to make a release, run `Tests/run.sh` first, then push a tag:
+
+    git tag v1.0
+    git push origin v1.0
+
+That makes a draft release with `StuntCar.zip`. Try the package, then publish the draft on GitHub.
+
 ## The spike
 
 `build/Spike,ff8` shows a moving bar in MODE 9 with two screen banks. Z and X steer, Escape quits. It saves its measurements as `SpikeOut`. `SpikeAuto` stops after 250 frames.
@@ -109,3 +118,7 @@ Results on Arculator (A3000, ARM2, RISC OS 3.10, 2 MB):
 - `tools/layout.py`: makes `ref/layout.txt` from recorded runs.
 - `tools/sheet.py`: joins screenshots into one image.
 - `tools/screen.py`: turns dumped screen memory into a PNG.
+
+## Licence
+
+The port's code is released under the MIT licence; see `LICENSE`. The original game, its data and its design are not covered and remain the property of their owners.

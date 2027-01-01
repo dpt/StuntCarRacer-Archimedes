@@ -13,6 +13,7 @@ import zipfile
 APP = "build/!StuntCar/"
 FILES = (  # name in the zip file, source, file type
     ("ReadMe", "apps/riscos/ReadMe", 0xFFF),
+    ("Licence", "LICENSE", 0xFFF),
     ("extract.py", "tools/extract.py", 0xFFF),
     ("!StuntCar/!Help", APP + "!Help,fff", 0xFFF),
     ("!StuntCar/!Boot", APP + "!Boot,feb", 0xFEB),
@@ -30,7 +31,7 @@ def main():
         sys.exit(__doc__)
     with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as out:
         for name, source, kind in FILES:
-            info = zipfile.ZipInfo(name.replace("extract.py", "extract.py"), DATE)
+            info = zipfile.ZipInfo(name, DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             load = 0xFFF00000 | kind << 8 | STAMP >> 32
             info.extra = struct.pack("<HH4sIIII", 0x4341, 20, b"ARC0", load,

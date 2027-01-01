@@ -1,0 +1,80 @@
+# Checks each change and builds the packaged application. A tag such as v1.0
+# also makes a draft release with the package.
+#
+# The comparisons with the original (Tests/run.sh) need the game's data, which
+# is not in the repository, so run them before tagging.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15 # tools/build-toolchain.sh is for macOS
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the scripts and the comments
+        run: |
+          python3 tools/extract.py --selftest
+          python3 scripts/format_all.py
+
+      - name: Build the Mac program
+        run: |
+          brew install sdl3
+          cmake -S . -B build/cmake -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build build/cmake
+
+      - name: Find the ARMv2 toolchain
+        id: toolchain
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/src/armv2-gcc
+          key: armv2-gcc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build-toolchain.sh') }}
+
+      - name: Build the ARMv2 toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: tools/build-toolchain.sh "$RUNNER_TEMP/toolchain"
+
+      # Saved at once, so that a later failure does not waste the build.
+      - name: Keep the ARMv2 toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/src/armv2-gcc
+          key: ${{ steps.toolchain.outputs.cache-primary-key }}
+
+      - name: Build the Archimedes package and benchmark
+        run: make package bench
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: StuntCar
+          path: build/StuntCar.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: StuntCar
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" StuntCar.zip --verify-tag
+          --draft --generate-notes --title "Stunt Car Racer $GITHUB_REF_NAME"

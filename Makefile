@@ -75,7 +75,8 @@ $(APP)/Data,ffd: data/game.decrypted tools/extract.py | $(APP)
 # The application to give to others, without the data.
 package: build/StuntCar.zip
 build/StuntCar.zip: $(APP)/!RunImage,ff8 $(APP)/!Run,feb \
-    $(APP)/!Boot,feb $(APP)/!Help,fff $(APP)/!Sprites,ff9 apps/riscos/ReadMe tools/extract.py tools/package.py
+    $(APP)/!Boot,feb $(APP)/!Help,fff $(APP)/!Sprites,ff9 apps/riscos/ReadMe LICENSE \
+    tools/extract.py tools/package.py
 	python3 tools/package.py $@
 
 build/%.elf: build/crt0.o build/%.o build/runtime.o build/fast.o \
