@@ -66,7 +66,7 @@ target_include_directories(StuntCarRacer PRIVATE ${INCLUDE_DIRS})
 target_link_libraries(StuntCarRacer PRIVATE SDL3::SDL3)
 
 # ---- Tests --------------------------------------------------------------
-# These need the original program; README.md says how to make it ready.
+# These need the original program; docs/testing.md says how to make it ready.
 
 add_custom_target(check
   COMMAND Tests/run.sh

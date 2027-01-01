@@ -1,5 +1,5 @@
 # Build the RISC OS side with an ARMv2 GCC. CMakeLists.txt builds the rest. See
-# README.md.
+# docs/development.md.
 CROSS  ?= $(HOME)/src/armv2-gcc/bin/arm-none-eabi-
 CFLAGS  = -std=gnu99 -O2 -Wall -mcpu=arm2 -marm -mno-thumb-interwork \
           -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns \
