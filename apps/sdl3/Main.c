@@ -221,12 +221,16 @@ static void find_joystick(void)
 /**
  * Read the joystick
  *
- * A gamepad has its left stick, direction pad and four main buttons. Other
- * joysticks have their first two axes, first hat and every button.
+ * A gamepad has its left stick, direction pad and four main buttons. In a race
+ * the stick and pad only steer: the right trigger accelerates and the left one
+ * brakes. Other joysticks have their first two axes, first hat and every
+ * button.
  *
- * \return Bits of SCR_INPUT_ACCELERATE and the rest.
+ * \param[in] is_racing Non-zero for the controls of a race.
+ *
+ * \return              Bits of SCR_INPUT_ACCELERATE and the rest.
  */
-static int read_joystick(void)
+static int read_joystick(int is_racing)
 {
   int   x;      /* right is positive */
   int   y;      /* back is positive */
@@ -250,6 +254,12 @@ static int read_joystick(void)
       hat |= SDL_HAT_LEFT;
     if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
       hat |= SDL_HAT_RIGHT;
+    if (is_racing)
+    {
+      y    = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) -
+             SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+      hat &= SDL_HAT_LEFT | SDL_HAT_RIGHT;
+    }
     for (i = SDL_GAMEPAD_BUTTON_SOUTH; i <= SDL_GAMEPAD_BUTTON_NORTH; i++)
       button |= SDL_GetGamepadButton(gamepad, i);
   }
@@ -303,7 +313,7 @@ static int key_pressed(void)
                  : key;
     }
   }
-  stick     = read_joystick();
+  stick     = read_joystick(0);
   moved     = stick & ~old_stick;
   old_stick = stick;
   if (moved & SCR_INPUT_ACCELERATE)
@@ -441,7 +451,7 @@ static int controls(void)
   const bool *is_down; /* state of each key */
 
   is_down = SDL_GetKeyboardState(NULL);
-  return read_joystick() |
+  return read_joystick(1) |
          (is_down[SDL_SCANCODE_UP] ? SCR_INPUT_ACCELERATE : 0) |
          (is_down[SDL_SCANCODE_DOWN] ? SCR_INPUT_BRAKE : 0) |
          (is_down[SDL_SCANCODE_LEFT] ? SCR_INPUT_LEFT : 0) |
