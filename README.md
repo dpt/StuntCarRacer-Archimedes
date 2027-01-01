@@ -1,5 +1,7 @@
 # Stunt Car Racer for the Acorn Archimedes
 
+![The view from the driver's seat: the other car climbs a ramp ahead](docs/race.png)
+
 A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, in portable C with ARM assembler for the inner loops. It is translated from the [disassembly of the original](https://github.com/Vesuri/stuntcarracer) and checked against it, picture by picture. A small SDL3 host plays the same game on a Mac.
 
 The whole game works, with sound, menus and the league, on an emulated 8 MHz ARM2 with RISC OS 3.1 and 2 MB. It draws about 23 pictures a second there, and up to 50 on an ARM3. It has not run on real hardware. The link to another computer is left out. See [docs/status.md](docs/status.md).
