@@ -27,26 +27,42 @@
 #define ALL(colour) ((colour) * 0x11111111u)
 #define CLEAR       ALL(1) /* colour 1 is transparent in a graphic */
 
+/* The start of a run: solid words and bytes from the start of the last run. */
+#define RUN(words, skip) ((words) << 14 | (skip))
+#define RUN_WORDS(run)   ((run) >> 14)
+#define RUN_SKIP(run)    ((run) & 0xff)
+#define LONGEST_RUN      8
+
 /* ----------------------------------------------------------------------- */
+
+/**
+ * Make a mask of the pixels which are not 0
+ *
+ * \param[in] pixels Pixels, exclusive-ored with CLEAR.
+ *
+ * \return           All the bits of each of those pixels.
+ */
+static inline u32 solid(u32 pixels)
+{
+  u32 mask; /* a bit for each solid pixel */
+
+  mask = pixels | pixels >> 2;
+  mask = (mask | mask >> 1) & ALL(1);
+  return (mask << 4) - mask;
+}
 
 /**
  * Draw eight pixels over others
  *
- * Makes a mask of the pixels which are not 0, then replaces those.
+ * Replaces only where the new pixel is not 0.
  *
  * \param[in,out] to     Word of the screen.
  * \param[in]     pixels Pixels, exclusive-ored with CLEAR.
  */
 static inline void overlay(u32 *to, u32 pixels)
 {
-  u32 mask; /* all the bits of each solid pixel */
-
-  if (pixels == 0)
-    return;
-  mask  = pixels | pixels >> 2;
-  mask  = (mask | mask >> 1) & ALL(1);
-  mask  = (mask << 4) - mask;
-  *to  ^= (*to ^ pixels ^ CLEAR) & mask;
+  if (pixels)
+    *to ^= (*to ^ pixels ^ CLEAR) & solid(pixels);
 }
 
 /**
@@ -58,6 +74,15 @@ static inline void overlay(u32 *to, u32 pixels)
  * \param[in]     colour Colour, in every pixel.
  */
 void fill_span(u32 *row, int left, int right, u32 colour);
+
+/**
+ * Fill whole rows of the view, going down the picture.
+ *
+ * \param[in,out] row    Start of the highest row.
+ * \param[in]     rows   Rows, or nothing to fill if not positive.
+ * \param[in]     colour Colour, in every pixel.
+ */
+void fill_block(u32 *row, int rows, u32 colour);
 
 /**
  * Fill rows between two lists of places, going up the picture.
@@ -85,6 +110,21 @@ int fill_sides(u32 *row, const int **sides, int rows, u32 colour);
  * \param[in]     rows  Rows, or nothing to draw if not positive.
  */
 void overlay_block(u32 *to, const u32 *from, int words, int rows);
+
+/**
+ * Draw the top rows of a graphic from its list of runs.
+ *
+ * The list leaves out what is transparent, so this is much faster than
+ * overlay_block(). Each run starts with RUN(words, skip). After it come that
+ * many solid words, or for 0 the solid pixels of one word and the mask of the
+ * pixels to keep. The list ends with a run past the last row.
+ *
+ * \param[in,out] to   Place in the screen.
+ * \param[in]     runs List of runs.
+ * \param[in]     rows Rows, no more than the graphic has, or nothing to draw if
+ *                     not positive.
+ */
+void overlay_runs(u32 *to, const u32 *runs, int rows);
 
 /**
  * List the pixels of a line that is no steeper than 45 degrees.

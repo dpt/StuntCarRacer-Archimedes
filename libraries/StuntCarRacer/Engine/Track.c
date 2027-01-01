@@ -157,10 +157,25 @@ void retreat_segment(scrstate_t *state)
 }
 
 /**
+ * Find the heights of one edge of the road
+ *
+ * Saves finding the list again for each point.
+ *
+ * \param[in] side 0 or 1.
+ *
+ * \return         First height, for stored_height().
+ */
+const u8 *edge_heights(scrstate_t *state, int side)
+{
+  return heights(state,
+                 side ? state->alternate_geometry_offset
+                      : state->primary_geometry_offset);
+}
+
+/**
  * Read a height as it is stored
  *
- * Even points are on one edge of the road and odd points on the other. A
- * height is one or two bytes, as the format flag tells.
+ * Even points are on one edge of the road and odd points on the other.
  *
  * \param[in] index Point.
  *
@@ -168,19 +183,9 @@ void retreat_segment(scrstate_t *state)
  */
 int raw_point(scrstate_t *state, int index)
 {
-  const u8 *p; /* list of heights */
-  int       v; /* height in one byte */
-
-  p = heights(state,
-              index & 1 ? state->alternate_geometry_offset
-                        : state->primary_geometry_offset);
-  if (NEGATIVE(state->geometry_format_flag))
-  {
-    p += index & 0xfe;
-    return (p[0] & 0x7f) << 8 | p[1];
-  }
-  v = p[index >> 1];
-  return (v << 1 & 0xe0) | (v & 0x0f) << 8;
+  return stored_height(edge_heights(state, index & 1),
+                       NEGATIVE(state->geometry_format_flag),
+                       index >> 1);
 }
 
 /**

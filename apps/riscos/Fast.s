@@ -21,7 +21,8 @@
 	.equ	VIEW_WIDTH, 256
 
 @ Fill from pixel r6 up to pixel r7 of the row at r0. r3, r11, r12 and lr hold
-@ the colour. Corrupts r6 to r10.
+@ the colour. Corrupts r6 to r10. Goes to the next SPAN_WORD if both ends are in
+@ one word.
 	.macro	SPAN
 	mov	r8, r6, lsr #3
 	add	r8, r0, r8, lsl #2	@ word with the left end
@@ -58,8 +59,11 @@
 	mov	r10, r10, lsr r7
 	eor	r10, r3, r10, lsl r7
 	str	r10, [r8]
-	b	3f
-2:	and	r6, r6, #7		@ both ends are in one word
+3:
+	.endm
+
+	.macro	SPAN_WORD
+2:	and	r6, r6, #7
 	mov	r6, r6, lsl #2
 	mov	r7, r7, lsl #2
 	mvn	r10, #0
@@ -70,7 +74,6 @@
 	and	r6, r6, r9
 	eor	r10, r10, r6
 	str	r10, [r8]
-3:
 	.endm
 
 @ void fill_span(u32 *row, int left, int right, u32 colour)
@@ -84,6 +87,30 @@ fill_span:
 	mov	lr, r3
 	SPAN
 	ldmfd	sp!, {r6-r12, pc}
+	SPAN_WORD
+	ldmfd	sp!, {r6-r12, pc}
+
+@ void fill_block(u32 *row, int rows, u32 colour)
+	.global	fill_block
+fill_block:
+	subs	r1, r1, #1
+	movmi	pc, lr
+	stmfd	sp!, {r4-r9, lr}
+	mov	r3, r2
+	mov	r4, r2
+	mov	r5, r2
+	mov	r6, r2
+	mov	r7, r2
+	mov	r8, r2
+	mov	r9, r2
+block_row:
+	.rept	VIEW_WIDTH / 64
+	stmia	r0!, {r2-r9}
+	.endr
+	add	r0, r0, #ROW_BYTES - VIEW_WIDTH / 2
+	subs	r1, r1, #1
+	bpl	block_row
+	ldmfd	sp!, {r4-r9, pc}
 
 @ int fill_sides(u32 *row, const int **sides, int rows, u32 colour)
 	.global	fill_sides
@@ -93,6 +120,11 @@ fill_sides:
 	mov	r11, r3
 	mov	r12, r3
 	mov	lr, r3
+	b	fill_row
+fill_some:
+	SPAN
+fill_next:
+	sub	r0, r0, #ROW_BYTES
 fill_row:
 	subs	r2, r2, #1
 	bmi	fill_done
@@ -100,12 +132,8 @@ fill_row:
 	ldr	r7, [r5], #4
 	cmp	r6, #0
 	rsbges	r8, r6, r7		@ width
-	blt	fill_stop
+	bgt	fill_some
 	beq	fill_next
-	SPAN
-fill_next:
-	sub	r0, r0, #ROW_BYTES
-	b	fill_row
 fill_stop:
 	sub	r4, r4, #4
 	sub	r5, r5, #4
@@ -115,6 +143,8 @@ fill_done:
 	stmia	r1, {r4, r5}
 	sub	r0, r3, r2
 	ldmfd	sp!, {r4-r12, pc}
+	SPAN_WORD
+	b	fill_next
 
 @ Lay the word \reg over the one at r0 + \offset. Corrupts \reg, r11 and r12.
 	.macro	OVERLAY reg, offset
@@ -184,6 +214,19 @@ draw_steps:
 	ldr	r6, [r2]		@ place in the row below
 	ldr	r5, [sp, #44]		@ colour
 	mvn	lr, #0
+	mov	r2, #0x80000000
+	orr	r2, r2, #7		@ a pixel's bits, rotated right by 1
+	b	step_row
+step_pixel:
+	mvn	r7, r4, lsl #2
+	mov	r8, r2, ror r7		@ the bits of pixel r4
+	ldr	r10, [r0, r9, lsl #2]
+	mov	r6, r4
+	bic	r10, r10, r8
+	and	r8, r8, r5
+	orr	r10, r10, r8
+	str	r10, [r0, r9, lsl #2]
+	sub	r0, r0, #ROW_BYTES
 step_row:
 	subs	r3, r3, #1
 	bmi	step_done
@@ -191,6 +234,11 @@ step_row:
 	sub	r7, r4, #1
 	cmp	r7, #VIEW_WIDTH - 1
 	bhs	step_done
+	mov	r9, r4, lsr #3
+	sub	r7, r6, r4
+	add	r7, r7, #1
+	cmp	r7, #2
+	bls	step_pixel
 	cmp	r6, r4
 	mov	r7, r4			@ left end
 	mov	r8, r4			@ right end
@@ -214,12 +262,12 @@ step_row:
 	sub	r0, r0, #ROW_BYTES
 	b	step_row
 step_long:
-	stmfd	sp!, {r1, r3}
+	stmfd	sp!, {r1-r3}
 	mov	r1, r7
 	add	r2, r8, #1
 	mov	r3, r5
 	bl	fill_span		@ keeps r0
-	ldmfd	sp!, {r1, r3}
+	ldmfd	sp!, {r1-r3}
 	mvn	lr, #0
 	sub	r0, r0, #ROW_BYTES
 	b	step_row
@@ -229,6 +277,43 @@ step_done:
 	str	r6, [r2]
 	sub	r0, r4, r3
 	ldmfd	sp!, {r4-r11, pc}
+
+@ Go on to the run that lr describes.
+	.macro	NEXT_RUN
+	and	r12, lr, #255
+	add	r0, r0, r12
+	cmp	r0, r2
+	addlo	pc, r11, lr, lsr #8
+	ldmfd	sp!, {r4-r11, pc}
+	.endm
+
+@ void overlay_runs(u32 *to, const u32 *runs, int rows)
+	.global	overlay_runs
+overlay_runs:
+	stmfd	sp!, {r4-r11, lr}
+	add	r2, r2, r2, lsl #2
+	add	r2, r0, r2, lsl #5	@ place after the last row
+	adr	r11, run_kinds
+	ldr	lr, [r1], #4
+	NEXT_RUN
+	.p2align 6
+run_kinds:				@ 64 bytes for each number of words
+	ldmia	r1!, {r3, r4, lr}
+	ldr	r5, [r0]
+	and	r5, r5, r4
+	orr	r5, r5, r3
+	str	r5, [r0]
+	NEXT_RUN
+	.p2align 6
+	ldmia	r1!, {r3, lr}
+	str	r3, [r0]
+	NEXT_RUN
+	.irp	last, r4, r5, r6, r7, r8, r9, r10
+	.p2align 6
+	ldmia	r1!, {r3-\last, lr}
+	stmia	r0, {r3-\last}
+	NEXT_RUN
+	.endr
 
 @ Follow a line with four instructions for each step and eight steps in each
 @ loop. r12 is the error.

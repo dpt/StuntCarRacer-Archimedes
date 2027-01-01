@@ -1,4 +1,4 @@
 IconSprites <Obey$Dir>.!Sprites
 Set StuntCar$Dir <Obey$Dir>
-WimpSlot -min 640K -max 640K
+WimpSlot -min 672K -max 672K
 Run <StuntCar$Dir>.!RunImage

@@ -28,12 +28,12 @@ typedef struct random_state
 } random_state_t;
 
 /**
- * The direction of a vector.
+ * The direction of a vector. It fits one register, to return it faster.
  */
 typedef struct polar
 {
-  int      angle; /* 16-bit angle, sign-extended; $4000 is a quarter turn */
-  unsigned ratio; /* smaller / larger side, 0.16 fixed point */
+  signed int   angle : 16; /* $4000 is a quarter turn */
+  unsigned int ratio : 16; /* smaller / larger side, 0.11 fixed point */
 } polar_t;
 
 /* ----------------------------------------------------------------------- */

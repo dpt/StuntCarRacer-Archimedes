@@ -33,7 +33,7 @@ The data is copyright, so do not give it to others.
 Starting
 --------
 
-Double-click on !StuntCar. It needs 640K of free memory, and 80K of screen
+Double-click on !StuntCar. It needs 672K of free memory, and 80K of screen
 memory, which it claims for itself if it can. If there is not enough, leave
 other programs first.
 
@@ -70,5 +70,5 @@ track records. The disc must not be write-protected if you want to keep them.
 Differences from the Amiga version
 ----------------------------------
 
-The link to another computer is left out. Pictures are drawn about 19 times
+The link to another computer is left out. Pictures are drawn about 23 times
 a second on an ARM2.

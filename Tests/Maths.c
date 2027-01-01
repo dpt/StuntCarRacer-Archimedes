@@ -88,7 +88,7 @@ int main(void)
     call(f_angle);
     p = angle_of(x, y);
     CHECK("angle", p.angle, word(M68K_REG_D0), x, y);
-    CHECK("ratio", (int)p.ratio, word(M68K_REG_D7) & 0xffff, x, y);
+    CHECK("ratio", (int)p.ratio, (word(M68K_REG_D7) & 0xffff) >> 5, x, y);
     m68k_set_reg(M68K_REG_D4, x);
     m68k_set_reg(M68K_REG_D5, y);
     call(f_size);

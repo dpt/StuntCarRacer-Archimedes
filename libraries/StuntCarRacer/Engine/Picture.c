@@ -42,9 +42,12 @@
 #define GRAPHICS            0x34
 #define FIRST_OF_BACKGROUND 0x0a /* these five come from the background */
 #define LAST_OF_BACKGROUND  0x0e
+#define FIRST_OF_DUST       0x1d /* these eight are drawn at any pixel */
+#define LAST_OF_DUST        0x24
 #define SPRITES             12
 #define SPRITE_ROWS         15
 #define SPRITE_WORDS        2
+#define RUNS 6100 /* words for the lists of runs, which take 6093 */
 
 /**
  * A graphic, cut from a picture.
@@ -56,11 +59,13 @@ typedef struct graphic
   int        rows;  /* height */
   int        x;     /* its own place on the screen */
   int        y;
+  const u32 *runs; /* for overlay_runs(), or NULL */
 } graphic_t;
 
 static graphic_t graphics[GRAPHICS];
 static u32       sheet[PICTURE_HEIGHT * ROW_WORDS];
 static u32       background[PICTURE_HEIGHT * ROW_WORDS];
+static u32       runs[RUNS];
 static u32       spread[256]; /* a bit for each pixel, to 0 or 1 in each */
 static u8        font[CHARACTERS][8];
 
@@ -256,6 +261,80 @@ static void recolour_sprites(void)
 }
 
 /**
+ * Skip to the start of a run
+ *
+ * Adds runs that change nothing where one skip is not enough.
+ *
+ * \param[out] out  Place for the run.
+ * \param[in]  skip Words from the start of the last run.
+ * \param[in]  n    Solid words in the run, or 0.
+ *
+ * \return          Place after the first word of the run.
+ */
+static u32 *start_run(u32 *out, int skip, int n)
+{
+  for (; skip > ROW_WORDS; skip -= ROW_WORDS)
+  {
+    *out++ = RUN(0, ROW_WORDS * 4);
+    *out++ = 0;
+    *out++ = ~0u;
+  }
+  *out++ = RUN(n, skip * 4);
+  return out;
+}
+
+/**
+ * List the runs of a graphic
+ *
+ * Fast.h describes the list.
+ *
+ * \param[in]  it  Graphic.
+ * \param[out] out Place for the list.
+ *
+ * \return         Place after the list.
+ */
+static u32 *list_runs(const graphic_t *it, u32 *out)
+{
+  int        row;  /* row */
+  const u32 *from; /* row of the graphic */
+  int        i;    /* word in the row */
+  int        last; /* place of the last run, in words from the first */
+  u32        mask; /* solid pixels of a word */
+  int        n;    /* solid words in the run */
+
+  last = 0;
+  for (row = 0; row < it->rows; row++)
+  {
+    from = it->from + row * ROW_WORDS;
+    for (i = 0; i < it->words;)
+    {
+      mask = solid(from[i] ^ CLEAR);
+      for (n = 0; n < LONGEST_RUN && i + n < it->words; n++)
+        if (solid(from[i + n] ^ CLEAR) != ~0u)
+          break;
+      if (mask)
+      {
+        out  = start_run(out, row * ROW_WORDS + i - last, n);
+        last = row * ROW_WORDS + i;
+      }
+      if (n)
+      {
+        for (; n > 0; n--)
+          *out++ = from[i++];
+        continue;
+      }
+      if (mask)
+      {
+        *out++ = from[i] & mask;
+        *out++ = ~mask;
+      }
+      i++;
+    }
+  }
+  return start_run(out, it->rows * ROW_WORDS - last, 0);
+}
+
+/**
  * Load the graphics
  *
  * Unpacks the sheet of graphics and the race's background, then finds each
@@ -263,9 +342,10 @@ static void recolour_sprites(void)
  */
 void load_graphics(void)
 {
-  const u8  *p;  /* parameters */
-  int        i;  /* graphic */
-  graphic_t *it; /* graphic to set up */
+  const u8  *p;   /* parameters */
+  int        i;   /* graphic */
+  graphic_t *it;  /* graphic to set up */
+  u32       *out; /* place for the next list of runs */
 
   if (!spread[1])
     make_spread();
@@ -285,6 +365,14 @@ void load_graphics(void)
     it->y     = word_of(p + 10);
   }
   recolour_sprites();
+  out = runs;
+  for (i = 0; i < GRAPHICS; i++)
+  {
+    if (i >= FIRST_OF_DUST && i <= LAST_OF_DUST)
+      continue;
+    graphics[i].runs = out;
+    out              = list_runs(&graphics[i], out);
+  }
 }
 
 /**
@@ -362,7 +450,14 @@ void draw_graphic(u32 *screen, int number, int x, int y, int rows)
     right = left + VIEW_WIDTH / 8;
     above = VIEW_Y + VIEW_HEIGHT - y;
     above = above < 0 ? 0 : above > rows ? rows : above;
-    overlay_part(to, from, left, right, words, above);
+    if (words <= WHEEL_WIDTH / 8 && (left == 0 || right == words))
+      above = rows; /* the rows below the view show too */
+    if (it->runs && left <= 0 && right >= words)
+      overlay_runs(to, it->runs, above);
+    else
+      overlay_part(to, from, left, right, words, above);
+    if (above == rows)
+      return;
     to   += above * ROW_WORDS;
     from += above * ROW_WORDS;
     rows -= above;
@@ -494,10 +589,7 @@ void draw_sprite(u32 *screen, int number, int y)
   const graphic_t *it; /* graphic */
 
   it = &graphics[number];
-  overlay_block(screen + y * ROW_WORDS + (it->x >> 3),
-                it->from,
-                SPRITE_WORDS,
-                SPRITE_ROWS);
+  overlay_runs(screen + y * ROW_WORDS + (it->x >> 3), it->runs, SPRITE_ROWS);
 }
 
 /**

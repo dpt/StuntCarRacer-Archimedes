@@ -29,6 +29,13 @@
 #include "StuntCarRacer/Engine/State.h"
 #include "StuntCarRacer/Engine/Track.h"
 
+#ifdef __GNUC__
+#define NOINLINE                                                               \
+  __attribute__((noinline)) /* keeps a rare case out of the way */
+#else
+#define NOINLINE
+#endif
+
 /* ----------------------------------------------------------------------- */
 
 #define HEIGHT       state->track_segment_data
@@ -315,56 +322,69 @@ static u32 outside_line(
 }
 
 /**
- * drawClippedLine: Make a line between two points
+ * List the pixels of a line
  *
- * Lists the x on each row of the line. Where the line leaves by the side, the
- * rows beyond follow the edge of the view, unless whole_height is set.
+ * Writes the last part of the line's entry: its x at both ends, then the x on
+ * each row.
  *
- * \param[in] from         Point at the first end.
- * \param[in] to           Point at the second end.
- * \param[in] whole_height Non-zero to leave out the rows beyond the sides, as
- *                         lineDrawingModeFlag does.
+ * \param[out] line Place for the line.
+ * \param[out] p    Place for the first number.
+ * \param[in]  x1   X of the lower end.
+ * \param[in]  x2   X of the upper end.
+ * \param[in]  down Rows to go.
  *
- * \return                 Line, or NO_LINE if there is no room.
+ * \return          Place after the last number.
  */
-u32 draw_line(scrstate_t *state, int from, int to, int whole_height)
+static inline int *follow_line(int *line, int *p, int x1, int x2, int down)
 {
-  u32  result; /* place of the line and its flags */
+  int across; /* columns to go */
+  int step;   /* direction across */
+
+  line[2] = x1;
+  line[3] = x2;
+  across  = x2 - x1;
+  step    = 1;
+  if (across < 0)
+  {
+    step   = -1;
+    across = -across;
+  }
+  return across >= down ? line_across(p, x1, step, across, down)
+                        : line_down(p, x1, step, across, down);
+}
+
+/**
+ * Make a line that is not all inside the view
+ *
+ * The rest of draw_line(), kept apart so that the usual line is quick.
+ *
+ * \param[in] result       Place of the line and its flags.
+ * \param[in] x1           X of the lower end.
+ * \param[in] y1           Y of the lower end.
+ * \param[in] x2           X of the upper end.
+ * \param[in] y2           Y of the upper end.
+ * \param[in] whole_height As for draw_line().
+ *
+ * \return                 Line.
+ */
+static NOINLINE u32 clipped_line(scrstate_t *state,
+                                 u32         result,
+                                 int         x1,
+                                 int         y1,
+                                 int         x2,
+                                 int         y2,
+                                 int         whole_height)
+{
   int *line;   /* start of the line */
   int *p;      /* next word of the line */
-  int  x1;     /* x of the lower end */
-  int  y1;     /* y of the lower end */
-  int  x2;     /* x of the upper end */
-  int  y2;     /* y of the upper end */
-  int  swap;   /* value being exchanged */
   int  code1;  /* outcode of the lower end */
   int  code2;  /* outcode of the upper end */
   int  tail;   /* rows to add at the top */
   int  tail_x; /* x on those rows */
   int  old;    /* y before clipping */
-  int  down;   /* rows left to go */
-  int  across; /* columns to go */
-  int  step;   /* direction across */
 
-  if (state->line_end >= LINE_WORDS && !whole_height)
-    return NO_LINE;
-  result = state->line_end;
-  line   = state->line_buffer + state->line_end;
-  p      = line + 4;
-  x1     = VIEW_X[from];
-  y1     = VIEW_Y[from];
-  x2     = VIEW_X[to];
-  y2     = VIEW_Y[to];
-  if (y1 < y2)
-  {
-    swap    = y1;
-    y1      = y2;
-    y2      = swap;
-    swap    = x1;
-    x1      = x2;
-    x2      = swap;
-    result |= (u32)LINE_SWAPPED << 24;
-  }
+  line  = state->line_buffer + state->line_end;
+  p     = line + 4;
   code1 = outcode_x(x1) | outcode_y(y1);
   code2 = outcode_x(x2) | outcode_y(y2);
   if (code1 & code2)
@@ -406,19 +426,61 @@ u32 draw_line(scrstate_t *state, int from, int to, int whole_height)
       tail = y2 - old;
     tail_x = x2;
   }
-  line[2] = x1;
-  line[3] = x2;
-
-  down   = W(y1 - y2);
-  across = W(x2 - x1);
-  step   = across < 0 ? -1 : 1;
-  across = absolute(across);
-  if (across >= down)
-    p = line_across(p, x1, step, across, down);
-  else
-    p = line_down(p, x1, step, across, down);
+  p = follow_line(line, p, x1, x2, W(y1 - y2));
   for (; tail > 0; tail--)
     *p++ = tail_x;
+  *p++            = LINE_END;
+  state->line_end = p - state->line_buffer;
+  return result;
+}
+
+/**
+ * drawClippedLine: Make a line between two points
+ *
+ * Lists the x on each row of the line. Where the line leaves by the side, the
+ * rows beyond follow the edge of the view, unless whole_height is set.
+ *
+ * \param[in] from         Point at the first end.
+ * \param[in] to           Point at the second end.
+ * \param[in] whole_height Non-zero to leave out the rows beyond the sides, as
+ *                         lineDrawingModeFlag does.
+ *
+ * \return                 Line, or NO_LINE if there is no room.
+ */
+u32 draw_line(scrstate_t *state, int from, int to, int whole_height)
+{
+  u32  result; /* place of the line and its flags */
+  int *line;   /* start of the line */
+  int *p;      /* next word of the line */
+  int  x1;     /* x of the lower end */
+  int  y1;     /* y of the lower end */
+  int  x2;     /* x of the upper end */
+  int  y2;     /* y of the upper end */
+  int  swap;   /* value being exchanged */
+
+  if (state->line_end >= LINE_WORDS && !whole_height)
+    return NO_LINE;
+  result = state->line_end;
+  line   = state->line_buffer + state->line_end;
+  x1     = VIEW_X[from];
+  y1     = VIEW_Y[from];
+  x2     = VIEW_X[to];
+  y2     = VIEW_Y[to];
+  if (y1 < y2)
+  {
+    swap    = y1;
+    y1      = y2;
+    y2      = swap;
+    swap    = x1;
+    x1      = x2;
+    x2      = swap;
+    result |= (u32)LINE_SWAPPED << 24;
+  }
+  if (((x1 | x2) & -VIEW_WIDTH) | ((y1 | y2) & -VIEW_HEIGHT))
+    return clipped_line(state, result, x1, y1, x2, y2, whole_height);
+  line[0]         = y1;
+  line[1]         = y2;
+  p               = follow_line(line, line + 4, x1, x2, y1 - y2);
   *p++            = LINE_END;
   state->line_end = p - state->line_buffer;
   return result;
@@ -454,15 +516,21 @@ static u32 line_between(scrstate_t *state, int from, int to)
  */
 static void load_heights(scrstate_t *state, int start, int third_segment)
 {
-  int limit;    /* cross-sections within the limit of the view */
-  int last;     /* last cross-section */
-  int i;        /* cross-section */
-  int point;    /* left point of the cross-section */
-  int height;   /* height of the left point */
-  int previous; /* height of the one before */
+  const u8 *left;     /* heights of the left points */
+  const u8 *right;    /* heights of the right points */
+  int       is_long;  /* whether a height is two bytes */
+  int       limit;    /* cross-sections within the limit of the view */
+  int       last;     /* last cross-section */
+  int       i;        /* cross-section */
+  int       point;    /* left point of the cross-section */
+  int       height;   /* height of the left point */
+  int       previous; /* height of the one before */
 
-  limit = W(0x2e - state->visibility_accumulator);
-  limit = limit < 0 ? 0 : LOW(limit);
+  left    = edge_heights(state, 0);
+  right   = edge_heights(state, 1);
+  is_long = NEGATIVE(state->geometry_format_flag);
+  limit   = W(0x2e - state->visibility_accumulator);
+  limit   = limit < 0 ? 0 : LOW(limit);
   state->visibility_accumulator =
       (state->visibility_accumulator + state->track_mode_parameter) & 0xffff;
   last = state->max_segment_index >> 1;
@@ -471,7 +539,7 @@ static void load_heights(scrstate_t *state, int start, int third_segment)
   for (i = start; i <= last; i++)
   {
     point = i * 2;
-    if (segment_point_is_kept(state, i))
+    if (NEGATIVE(left[is_long ? i * 2 : i]))
     {
       state->segment_processed_flags[i * 4] = 0;
     }
@@ -481,9 +549,9 @@ static void load_heights(scrstate_t *state, int start, int third_segment)
       continue;
     }
     height = HEIGHT[point] =
-        W(raw_point(state, i * 2) + state->segment_bezier_offset1);
+        W(stored_height(left, is_long, i) + state->segment_bezier_offset1);
     HEIGHT[point + 1] =
-        W(raw_point(state, i * 2 + 1) + state->segment_bezier_offset2);
+        W(stored_height(right, is_long, i) + state->segment_bezier_offset2);
     if (i == 0 || NEGATIVE(state->segment_processed_flags[i * 4]))
       continue;
     previous = HEIGHT[point - 2];
@@ -491,7 +559,8 @@ static void load_heights(scrstate_t *state, int start, int third_segment)
     {
       if (!third_segment)
         continue;
-      previous = W(raw_point(state, i * 2 - 2) + state->segment_bezier_offset1);
+      previous = W(stored_height(left, is_long, i - 1) +
+                   state->segment_bezier_offset1);
     }
     if (absolute(W(height - previous)) >= 0x280)
       state->segment_processed_flags[i * 4] |= 0x20;

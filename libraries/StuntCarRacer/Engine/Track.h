@@ -70,6 +70,31 @@ void advance_segment(scrstate_t *state);
 void retreat_segment(scrstate_t *state);
 
 /**
+ * Find the heights of one edge of the road.
+ *
+ * \param[in] side 0 or 1.
+ *
+ * \return First height, for stored_height().
+ */
+const u8 *edge_heights(scrstate_t *state, int side);
+
+/**
+ * Read a height as it is stored, of one or two bytes.
+ *
+ * \param[in] p       From edge_heights().
+ * \param[in] is_long Non-zero if the format flag is negative.
+ * \param[in] number  Cross-section in the segment.
+ *
+ * \return Height, before the height of the segment is added.
+ */
+static inline int stored_height(const u8 *p, int is_long, int number)
+{
+  if (is_long)
+    return (p[number * 2] & 0x7f) << 8 | p[number * 2 + 1];
+  return (p[number] << 1 & 0xe0) | (p[number] & 0x0f) << 8;
+}
+
+/**
  * Read a height from the track data.
  *
  * \param[in,out] state Game state.

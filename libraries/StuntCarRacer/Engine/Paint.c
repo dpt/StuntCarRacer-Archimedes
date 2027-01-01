@@ -57,11 +57,8 @@ static void set_colour(scrstate_t *state, int colour)
  */
 static void fill_rows(scrstate_t *state, int from, int to)
 {
-  for (; from < to; from++)
-    fill_span(state->paint.view + from * ROW_WORDS,
-              0,
-              VIEW_WIDTH,
-              state->paint.colour);
+  fill_block(
+      state->paint.view + from * ROW_WORDS, to - from, state->paint.colour);
 }
 
 /* ----------------------------------------------------------------------- */

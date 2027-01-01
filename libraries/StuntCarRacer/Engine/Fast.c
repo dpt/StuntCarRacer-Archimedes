@@ -57,6 +57,24 @@ void fill_span(u32 *row, int left, int right, u32 colour)
 }
 
 /**
+ * Fill whole rows of the view
+ *
+ * Goes down the picture.
+ *
+ * \param[in,out] row    Start of the highest row.
+ * \param[in]     rows   Rows, or nothing to fill if not positive.
+ * \param[in]     colour Colour, in every pixel.
+ */
+void fill_block(u32 *row, int rows, u32 colour)
+{
+  int i; /* word in the row */
+
+  for (; rows > 0; rows--, row += ROW_WORDS)
+    for (i = 0; i < VIEW_WIDTH / 8; i++)
+      row[i] = colour;
+}
+
+/**
  * Fill rows between two lists of places
  *
  * Goes up the picture. Stops early at a row where either list has a negative
@@ -100,6 +118,39 @@ void overlay_block(u32 *to, const u32 *from, int words, int rows)
   for (; rows > 0; rows--, to += ROW_WORDS, from += ROW_WORDS)
     for (i = 0; i < words; i++)
       overlay(to + i, from[i] ^ CLEAR);
+}
+
+/**
+ * Draw the top rows of a graphic from its list of runs
+ *
+ * Fast.h describes the list.
+ *
+ * \param[in,out] to   Place in the screen.
+ * \param[in]     runs List of runs.
+ * \param[in]     rows Rows, no more than the graphic has, or nothing to draw if
+ *                     not positive.
+ */
+void overlay_runs(u32 *to, const u32 *runs, int rows)
+{
+  const u32 *end; /* word after the last row */
+  int        i;   /* word in the run */
+  int        n;   /* solid words */
+
+  end = to + rows * ROW_WORDS;
+  for (;;)
+  {
+    to += RUN_SKIP(*runs) / 4;
+    if (to >= end)
+      return;
+    n = RUN_WORDS(*runs++);
+    if (n == 0)
+    {
+      *to   = (*to & runs[1]) | runs[0];
+      runs += 2;
+    }
+    for (i = 0; i < n; i++)
+      to[i] = *runs++;
+  }
 }
 
 /**

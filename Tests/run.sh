@@ -34,7 +34,7 @@ for f in $E/*.c; do
   cc -Iinclude -Ilibraries -c -o build/shared.o $f
   nm -m build/shared.o | grep -E '__data|__bss|\(common\)|__common' | grep -v 'ltmp' | sed 's/.* _//'
 done | sort > build/shared.txt
-printf '%s\n' angle_table background font game_data graphics magnitude_table sheet sine_table spread |
+printf '%s\n' angle_table background font game_data graphics magnitude_table runs sheet sine_table spread |
   diff - build/shared.txt || { echo "variables outside scrstate_t"; exit 1; }
 
 # One process for each race; each prints one line, or its differences.

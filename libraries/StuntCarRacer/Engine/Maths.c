@@ -125,14 +125,41 @@ int cosine(int angle)
  * Divides n << 16 by d. On overflow the 68000 leaves the low word of the
  * dividend, which is 0.
  *
+ * Conv: Works out only the 11 highest bits, as no table uses the others. That
+ *       is much faster on an ARM2 than a full division.
+ *
  * \param[in] n Dividend, before the shift.
  * \param[in] d Divisor.
  *
- * \return      Quotient, 0.16 fixed point, or 0 on overflow.
+ * \return      Quotient, 0.11 fixed point, or 0 on overflow.
  */
-static u32 divide(u32 n, u32 d)
+static inline u32 divide(u32 n, u32 d)
 {
-  return n >= d ? 0 : (n << 16) / d;
+  u32 quotient; /* bits found so far */
+
+  if (n >= d)
+    return 0;
+  n        <<= 11;
+  quotient   = 0;
+#define BIT(k)                                                                 \
+  if (n >= d << (k))                                                           \
+  {                                                                            \
+    n        -= d << (k);                                                      \
+    quotient |= 1u << (k);                                                     \
+  }
+  BIT(10)
+  BIT(9)
+  BIT(8)
+  BIT(7)
+  BIT(6)
+  BIT(5)
+  BIT(4)
+  BIT(3)
+  BIT(2)
+  BIT(1)
+  BIT(0)
+#undef BIT
+  return quotient;
 }
 
 /**
@@ -161,7 +188,7 @@ polar_t angle_of(int x, int y)
   if (ay < ax)
   {
     out.ratio = divide(ay, ax);
-    angle     = angle_table[out.ratio >> 5];
+    angle     = angle_table[out.ratio];
     if ((x ^ y) >= 0)
       angle = -angle;
     angle += x < 0 ? 0xc000 : 0x4000;
@@ -170,13 +197,13 @@ polar_t angle_of(int x, int y)
   {
     if (ax == ay)
     {
-      out.ratio = 0xffff;
+      out.ratio = 0x7ff;
       angle     = 0x2000;
     }
     else
     {
       out.ratio = divide(ax & 0xffff, ay & 0xffff);
-      angle     = angle_table[out.ratio >> 5];
+      angle     = angle_table[out.ratio];
     }
     if ((x ^ y) < 0)
       angle = -angle;
@@ -213,7 +240,7 @@ int magnitude(int x, int y, unsigned ratio)
     small = large;
     large = swap;
   }
-  return (s16)((magnitude_table[ratio >> 5] * (small & 0xffff) >> 16) + large);
+  return (s16)((magnitude_table[ratio] * (small & 0xffff) >> 16) + large);
 }
 
 /**
