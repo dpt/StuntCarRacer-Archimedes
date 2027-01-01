@@ -11,7 +11,8 @@ ENGINE  = $(filter-out %/Fast.c,$(wildcard libraries/StuntCarRacer/Engine/*.c))
 HEADERS = $(wildcard include/StuntCarRacer/*.h apps/riscos/*.h \
             apps/riscos/include/*.h libraries/StuntCarRacer/Engine/*.h)
 OBJECTS = $(patsubst %.c,build/riscos/%.o,$(notdir $(ENGINE))) \
-          build/riscos/host-Main.o build/riscos/host-Sound.o
+          build/riscos/host-Main.o build/riscos/host-Sound.o \
+          build/riscos/host-Data.o
 APP     = build/!StuntCar
 
 all: app build/Spike,ff8 build/SpikeAuto,ff8
@@ -52,7 +53,7 @@ build/riscos/Position.o build/riscos/Scene.o: CFLAGS += -O3
 bench: build/Bench,ff8
 build/riscos/test-Bench.o: Tests/Bench.c $(HEADERS) | build/riscos
 	$(CROSS)gcc $(CFLAGS) -c -o $@ $<
-build/Bench.elf: build/crt0.o $(filter-out build/riscos/host-%,$(OBJECTS)) \
+build/Bench.elf: build/crt0.o $(filter-out %/host-Main.o %/host-Sound.o,$(OBJECTS)) \
     build/riscos/test-Bench.o build/runtime.o build/fast.o \
     apps/riscos/absolute.ld
 	$(CROSS)ld -T apps/riscos/absolute.ld -o $@ $(filter %.o,$^)
@@ -61,8 +62,14 @@ build/Bench,ff8: build/Bench.elf
 
 $(APP)/!Run,feb: apps/riscos/!Run | $(APP)
 	cp $< '$@'
-$(APP)/Data,ffd: data/game.decrypted | $(APP)
-	cp $< '$@'
+$(APP)/Data,ffd: data/game.decrypted tools/extract.py | $(APP)
+	python3 tools/extract.py --trim $< '$@'
+
+# The application to give to others, without the data.
+package: build/StuntCar.zip
+build/StuntCar.zip: $(APP)/!RunImage,ff8 $(APP)/!Run,feb \
+    apps/riscos/ReadMe tools/extract.py tools/package.py
+	python3 tools/package.py $@
 
 build/%.elf: build/crt0.o build/%.o build/runtime.o build/fast.o \
     apps/riscos/absolute.ld
@@ -76,5 +83,5 @@ build/SpikeAuto,ff8: build/spikeauto.elf
 clean:
 	rm -rf build
 
-.PHONY: all app bench clean
+.PHONY: all app bench clean package
 .SECONDARY:

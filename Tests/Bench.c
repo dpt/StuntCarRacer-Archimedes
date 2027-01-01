@@ -27,6 +27,7 @@
 #include "StuntCarRacer/StuntCarRacer.h"
 
 #ifdef __ARM_ARCH_2__
+#include "Data.h"
 #include "swi.h"
 #else
 #include <stdio.h>
@@ -46,13 +47,7 @@ static u32 screens[2][WORDS];
 
 static int load(u8 *data)
 {
-  swi_regs regs;
-
-  memset(&regs, 0, sizeof(regs));
-  regs.r[0] = 16;
-  regs.r[1] = (int)"<StuntCar$Dir>.Data";
-  regs.r[2] = (int)data;
-  return !SWI(OS_File, &regs);
+  return data_load("<StuntCar$Dir>.Data", data);
 }
 
 static void save(const char *text, int length)

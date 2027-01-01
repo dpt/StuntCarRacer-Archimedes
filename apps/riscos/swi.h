@@ -22,6 +22,8 @@
 #define OS_WriteC            0x00
 #define OS_Byte              0x06
 #define OS_File              0x08
+#define OS_GBPB              0x0C
+#define OS_Find              0x0D
 #define OS_ChangeDynamicArea 0x2A
 #define OS_ReadVduVariables  0x31
 #define OS_ReadMonotonicTime 0x42

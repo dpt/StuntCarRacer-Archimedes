@@ -33,6 +33,7 @@
 
 #include "swi.h"
 
+#include "Data.h"
 #include "Sound.h"
 
 /* ----------------------------------------------------------------------- */
@@ -707,8 +708,8 @@ int main(void)
   data = malloc(SCR_DATA_SIZE);
   if (!data)
     return FAIL("Stunt Car Racer needs more memory");
-  if (!load(DATA_FILE, data, SCR_DATA_SIZE))
-    return FAIL("Cannot load Stunt Car Racer's data");
+  if (!data_load(DATA_FILE, data))
+    return FAIL("Stunt Car Racer cannot load its Data file: see ReadMe");
 
   old_mode = osbyte(BYTE_MODE, 0, 0) >> 8;
   added    = 2 * BANK_SIZE - vdu_variable(VDU_SCREEN_SIZE);

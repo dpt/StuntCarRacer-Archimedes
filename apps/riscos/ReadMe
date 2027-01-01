@@ -1,0 +1,74 @@
+Stunt Car Racer for the Acorn Archimedes
+========================================
+
+This is a port of the Commodore Amiga game to RISC OS. The original game and
+design is copyright (c) 1989 Geoff Crammond. The port is copyright (c)
+2026-2027 David Thomas. It is free software without any warranty.
+
+It is made for an 8 MHz ARM2 with RISC OS 3.1 and 2 MB of memory. So far it
+has run only on an emulator.
+
+
+The game's data
+---------------
+
+The game does not work until you add its data, which comes from your own copy
+of the original. You need:
+
+- an image (an ADF file) of the PAL version's disk. NTSC disks do not work.
+- a computer with Python 3, such as a PC or a Mac.
+
+On that computer, put the disk image beside the file extract.py and type:
+
+  python3 extract.py --trim DISK.adf Data
+
+with your file's name in place of DISK.adf. This makes a file called Data, of
+about 340K. Copy it into the !StuntCar directory. To open that directory,
+hold down Shift and double-click on !StuntCar. The type of the file does not
+matter.
+
+The data is copyright, so do not give it to others.
+
+
+Starting
+--------
+
+Double-click on !StuntCar. It needs 640K of free memory, and 80K of screen
+memory, which it claims for itself if it can. If there is not enough, leave
+other programs first.
+
+
+Keys
+----
+
+In the menus:
+  up, down or a digit     choose a line
+  Space or Return         accept it
+  Shift and Escape        leave the program
+
+Before a race:
+  left and right          turn the track
+  Space                   start
+
+In a race:
+  cursor keys             drive
+  Space                   boost
+  P                       pause
+  Escape                  give up, which loses a league race
+
+A joystick works too, if its driver provides Joystick_Read. This is not
+tested.
+
+
+Files
+-----
+
+Inside !StuntCar, Leagues holds the leagues that you save and Records the
+track records. The disc must not be write-protected if you want to keep them.
+
+
+Differences from the Amiga version
+----------------------------------
+
+The link to another computer is left out. Pictures are drawn about 19 times
+a second on an ARM2.

@@ -13,7 +13,7 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Drawing: the view of the road and everything in front of it (dust, sparks, the car, wheels, flames, chains and messages) match the original pixel for pixel. The strips of tyre that the Amiga shows as hardware sprites are only checked by eye. The dashboard's instruments and the track preview match too, except that the port shows the icons for who leads and who won the last lap, which version 1.1 draws where they are never seen.
 - Whole races: the port's own main loop matches the original's in every picture, on all eight tracks.
 - Front end: the menus, the league for one to eight players, the results, the hall of fame and the files. Each page matches the original pixel for pixel, except the two pages about files, and so do the league's rules. Left out: the link to another computer, the index of 30 games on a disc, the moment in which a chosen line changes colour and the hidden key that skips a race.
-- Archimedes program: plays the whole game, with sound, on an emulated 8 MHz ARM2 with 2 MB. It draws about 19 pictures a second in a practice race, from about 14 to 24 depending on the view. The joystick is not tested, and nothing has run on real hardware.
+- Archimedes program: plays the whole game, with sound, on an emulated 8 MHz ARM2 with 2 MB. It draws about 19 pictures a second in a practice race, from about 14 to 24 depending on the view. A whole league season, given up race by race, was played, saved and loaded again there. The joystick is not tested, and nothing has run on real hardware.
 - Mac program: plays the whole game, with sound.
 
 ## The code
@@ -38,7 +38,7 @@ Saved leagues and the track records are files in `~/Library/Application Support/
 
 ## Playing on the Archimedes
 
-`make` builds `build/!StuntCar`, a RISC OS application. It copies `data/game.decrypted` into it, so do not give the result to others. The program needs 640K of memory and 80K of screen memory, which it claims for itself if it can.
+`make` builds `build/!StuntCar`, a RISC OS application. It puts the parts of `data/game.decrypted` that the game reads into the application's `Data` file, so do not give the result to others. `make package` builds `build/StuntCar.zip` to give away instead: the application without `Data`, `tools/extract.py` to make that file from a disk image, and `apps/riscos/ReadMe`, which explains how. Unpack it on RISC OS, so that the files keep their types. The list of parts is in `tools/extract.py`; if the game starts to read something new, add it there. The program needs 640K of memory and 80K of screen memory, which it claims for itself if it can.
 
 The keys are those of the Mac version, with the cursor keys as arrows. Shift and Escape together leave the program from a menu. A joystick works too, if its driver provides `Joystick_Read`.
 
@@ -88,7 +88,8 @@ Results on Arculator (A3000, ARM2, RISC OS 3.10, 2 MB):
 
 ## Tools
 
-- `tools/extract.py`: decrypts the game program from a disk image. `--selftest` checks it.
+- `tools/extract.py`: decrypts the game program from a disk image. `--trim` makes the Archimedes data file and `--selftest` checks the script.
+- `tools/package.py`: makes the zip file, with RISC OS file types.
 - `tools/arculator-script.patch`: adds scripted key presses to Arculator. It applies on top of StuntRacer2000's `arculator-dump.patch`.
 - `tools/arcscript.py`: writes those scripts.
 - `tools/layout.py`: makes `ref/layout.txt` from recorded runs.

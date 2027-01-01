@@ -80,7 +80,8 @@ if(CLANG_FORMAT)
   # State.h is aligned by hand: clang-format cannot align fields or macros
   # that have comments or blank lines between them.
   set(FORMAT_FILES ${ENGINE_SOURCE_FILES} apps/sdl3/Main.c
-      apps/riscos/Main.c apps/riscos/Sound.c apps/riscos/Sound.h)
+      apps/riscos/Data.c apps/riscos/Data.h apps/riscos/Main.c
+      apps/riscos/Sound.c apps/riscos/Sound.h)
   list(REMOVE_ITEM FORMAT_FILES libraries/StuntCarRacer/Engine/State.h)
   set(SIGNATURE_SOURCE_FILES ${FORMAT_FILES})
   list(FILTER SIGNATURE_SOURCE_FILES INCLUDE REGEX "\\.c$")
