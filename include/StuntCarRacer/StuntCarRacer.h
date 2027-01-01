@@ -314,7 +314,7 @@ typedef struct scr_sample
   int length;  /* bytes */
   int period;  /* ticks of SCR_SOUND_CLOCK for each byte */
   int volume;  /* 0 to 64 */
-  int channel; /* 0 to 3: 0 and 3 are on the left. One sample at a time. */
+  int channel; /* 0 to 3. Each plays one sample at a time. */
 } scr_sample_t;
 
 /**

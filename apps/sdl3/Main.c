@@ -82,7 +82,9 @@ static SDL_Texture     *texture;
 /**
  * Mix sound
  *
- * SDL calls this in the sound thread when it needs more.
+ * SDL calls this in the sound thread when it needs more. The Amiga had two
+ * channels on each side, but here all are in the middle. Four at their loudest
+ * just fit in 16 bits.
  *
  * \param[in] context    Not used.
  * \param[in] to         Stream to fill.
@@ -91,10 +93,10 @@ static SDL_Texture     *texture;
  */
 static void mix(void *context, SDL_AudioStream *to, int additional, int total)
 {
-  Sint16     block[SOUND_BLOCK][2]; /* left and right */
-  int        i;                     /* frame */
-  int        c;                     /* channel */
-  channel_t *channel;               /* the same */
+  Sint16     block[SOUND_BLOCK]; /* frames */
+  int        i;                  /* frame */
+  int        c;                  /* channel */
+  channel_t *channel;            /* the same */
 
   (void)context;
   (void)total;
@@ -106,7 +108,7 @@ static void mix(void *context, SDL_AudioStream *to, int additional, int total)
       channel = &channels[c];
       for (i = 0; i < SOUND_BLOCK && channel->length; i++)
       {
-        block[i][c == 1 || c == 2] +=
+        block[i] +=
             (channel->bytes[(int)channel->position] - 128) * channel->volume;
         channel->position += channel->step;
         if (channel->position < channel->length)
@@ -642,7 +644,7 @@ static void run(scrstate_t *state)
  */
 int main(int argc, char **argv)
 {
-  static const SDL_AudioSpec sound = {SDL_AUDIO_S16, 2, SOUND_RATE};
+  static const SDL_AudioSpec sound = {SDL_AUDIO_S16, 1, SOUND_RATE};
 
   size_t      size;   /* size of the data */
   scrstate_t *state;  /* game state */

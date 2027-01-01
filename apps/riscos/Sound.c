@@ -16,7 +16,8 @@
  * Sound for the Archimedes
  *
  * VIDC plays four channels in turn, and each stands for one of the Amiga's, so
- * there is nothing to mix. VIDC wants logarithms: as each sample always plays
+ * there is nothing to mix. The Amiga had two on each side, but here all are in
+ * the middle. VIDC wants logarithms: as each sample always plays
  * at the same volume we convert them all at the start. What is left for each
  * byte of output is to step through the sample.
  *
@@ -55,8 +56,7 @@
 
 #define AMPLITUDE_SCALE (1 << 18) /* from a byte times its volume to 32 bits */
 
-#define HARD_LEFT  (-127)
-#define HARD_RIGHT 127
+#define CENTRE 0 /* stereo position */
 
 /**
  * One of the Amiga's channels.
@@ -195,7 +195,7 @@ static int enable(int state)
  * Calls Sound_Stereo.
  *
  * \param[in] channel  Channel, from 1.
- * \param[in] position HARD_LEFT to HARD_RIGHT.
+ * \param[in] position -127 for left to 127 for right.
  *
  * \return             Old position.
  */
@@ -269,7 +269,7 @@ void sound_start(u8 *data)
   handler[0] = (int)sound_handler;
 
   for (i = 0; i < CHANNELS; i++)
-    old_image[i] = set_stereo(i + 1, i == 0 || i == 3 ? HARD_LEFT : HARD_RIGHT);
+    old_image[i] = set_stereo(i + 1, CENTRE);
   wanted.channels = CHANNELS;
   wanted.length   = OUTPUT_LENGTH;
   wanted.period   = OUTPUT_PERIOD;
