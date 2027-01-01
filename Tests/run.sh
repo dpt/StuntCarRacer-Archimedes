@@ -24,6 +24,7 @@ compile preview build/m68k/cpu.o $E/*.c &
 compile league build/m68k/cpu.o $E/*.c &
 compile screens build/m68k/cpu.o $E/*.c &
 compile menu "" $E/*.c &
+compile sound "" $E/*.c &
 compile game build/m68k-hook/cpu.o $E/*.c &
 wait
 
@@ -44,6 +45,7 @@ build/test-preview build/runs/track11/track11.mem & pids="$pids $!"
 build/test-league build/runs/league/league.mem & pids="$pids $!"
 build/test-screens build/runs/league/league.mem & pids="$pids $!"
 build/test-menu & pids="$pids $!"
+build/test-sound & pids="$pids $!"
 seed=0
 for f in build/runs/track*/*.mem; do    # with and without an opponent, in both leagues
   build/test-game $f $((seed % 4)) & pids="$pids $!"

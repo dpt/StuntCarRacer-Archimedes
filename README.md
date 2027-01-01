@@ -13,7 +13,8 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - Drawing: the view of the road and everything in front of it (dust, sparks, the car, wheels, flames, chains and messages) match the original pixel for pixel. The strips of tyre that the Amiga shows as hardware sprites are only checked by eye. The dashboard's instruments and the track preview match too, except that the port shows the icons for who leads and who won the last lap, which version 1.1 draws where they are never seen.
 - Whole races: the port's own main loop matches the original's in every picture, on all eight tracks.
 - Front end: the menus, the league for one to eight players, the results, the hall of fame and the files. Each page matches the original pixel for pixel, except the two pages about files, and so do the league's rules. Left out: the link to another computer, the index of 30 games on a disc, the moment in which a chosen line changes colour and the hidden key that skips a race.
-- A small Mac program plays the whole game, in silence. Sound and the Archimedes program are still to do.
+- Archimedes program: plays the whole game, with sound, on an emulated 8 MHz ARM2 with 2 MB. It draws about 17 pictures a second in a practice race; no part of it is in assembler yet. The joystick is not tested, and nothing has run on real hardware.
+- Mac program: plays the whole game, with sound.
 
 ## The code
 
@@ -25,7 +26,7 @@ The code follows the standards of the sibling ChaseHQ C port. Where a routine is
 
 ## Playing on the Mac
 
-`apps/sdl3/Main.c` is a small host that needs SDL3 and `data/game.decrypted`. It has no sound.
+`apps/sdl3/Main.c` is a small host that needs SDL3 and `data/game.decrypted`.
 
     cmake -S . -B build/cmake
     cmake --build build/cmake
@@ -34,6 +35,14 @@ The code follows the standards of the sibling ChaseHQ C port. Where a routine is
 In the menus, up and down or the digits choose a line, and space or Return accepts it. Before a race, left and right turn the track and space starts. In a race the arrow keys drive, space is boost and P pauses. Escape gives up, which loses a league race. Close the window to leave.
 
 Saved leagues and the track records are files in `~/Library/Application Support/StuntCarRacer/`.
+
+## Playing on the Archimedes
+
+`make` builds `build/!StuntCar`, a RISC OS application. It copies `data/game.decrypted` into it, so do not give the result to others. The program needs 640K of memory and 80K of screen memory, which it claims for itself if it can.
+
+The keys are those of the Mac version, with the cursor keys as arrows. Shift and Escape together leave the program from a menu. A joystick works too, if its driver provides `Joystick_Read`.
+
+Inside the application, `Leagues` holds saved leagues and `Records` the track records.
 
 ## The reference
 
@@ -58,9 +67,9 @@ Then:
 
 ## Building
 
-`tools/build-toolchain.sh WORKDIR` builds an ARMv2 GCC into `~/src/armv2-gcc`. Then run `make`, which builds the spike below.
+`tools/build-toolchain.sh WORKDIR` builds an ARMv2 GCC into `~/src/armv2-gcc`. Then run `make`, which builds the game and the spike below.
 
-We use GCC 8.5 because later releases dropped ARMv2. The program links no C library: `apps/riscos/` holds the start-up code, SWI calls and division.
+We use GCC 8.5 because later releases dropped ARMv2. The program links no C library: `apps/riscos/` holds the start-up code, SWI calls, division and the few library routines that the game uses.
 
 ## The spike
 

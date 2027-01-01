@@ -25,6 +25,11 @@
 #define OS_ChangeDynamicArea 0x2A
 #define OS_ReadVduVariables  0x31
 #define OS_ReadMonotonicTime 0x42
+#define Sound_Configure      0x40140
+#define Sound_Enable         0x40141
+#define Sound_Stereo         0x40142
+#define Sound_SoundLog       0x40181
+#define Joystick_Read        0x43F40
 
 typedef struct
 {

@@ -55,6 +55,11 @@
 #define SCR_SAMPLE_HOLE      5
 #define SCR_SAMPLE_GROUND    6 /* scraping the ground */
 #define SCR_SAMPLE_ENGINE    7 /* repeats until the host stops it */
+#define SCR_SAMPLES          8
+
+/* The Amiga's sound clock, in Hz, and the faster one for the engine */
+#define SCR_SOUND_CLOCK  3546895
+#define SCR_ENGINE_CLOCK (SCR_SOUND_CLOCK * 64)
 
 /* ----------------------------------------------------------------------- */
 
@@ -301,7 +306,38 @@ SCR_API int scr_shown_screen(const scrstate_t *state);
 /* ----------------------------------------------------------------------- */
 
 /**
- * Play a sound. The host supplies this.
+ * Describes a sample.
+ */
+typedef struct scr_sample
+{
+  int start;   /* offset in the data of its first byte, which is unsigned */
+  int length;  /* bytes */
+  int period;  /* ticks of SCR_SOUND_CLOCK for each byte */
+  int volume;  /* 0 to 64 */
+  int channel; /* 0 to 3: 0 and 3 are on the left. One sample at a time. */
+} scr_sample_t;
+
+/**
+ * Describe a sample.
+ *
+ * \param[in]  data   The original program's data.
+ * \param[in]  number SCR_SAMPLE_* sound.
+ * \param[out] sample What the host needs to play it.
+ */
+SCR_API void scr_get_sample(const u8 *data, int number, scr_sample_t *sample);
+
+/**
+ * Get the period of the engine's sound, which changes after each
+ * scr_race_tick(). Use it each time the sample repeats, in place of the one in
+ * scr_sample_t.
+ *
+ * \return Ticks of SCR_ENGINE_CLOCK for each byte of the sample.
+ */
+SCR_API int scr_engine_period(const scrstate_t *state);
+
+/**
+ * Play a sound. The host supplies this. It must stop all sounds itself when a
+ * race is paused or over, and start the engine again after a pause.
  *
  * \param[in] number SCR_SAMPLE_* sound.
  */

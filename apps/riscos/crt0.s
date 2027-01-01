@@ -12,9 +12,13 @@ _start:
 1:	cmp	r0, r1
 	strlo	r2, [r0], #4
 	blo	1b
+	ldr	r0, =memory_end
+	str	sp, [r0]
 	bl	main
 	mov	r2, r0			@ return code
 	ldr	r1, =0x58454241		@ "ABEX"
 	mov	r0, #0
 	swi	0x11			@ OS_Exit
 	.ltorg
+
+	.comm	memory_end, 4

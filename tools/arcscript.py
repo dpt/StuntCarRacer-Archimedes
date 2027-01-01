@@ -5,7 +5,7 @@ Usage: arcscript.py OUT STEP...
 Each STEP is one of:
   wait:N       wait N polls (10 ms of emulated time each)
   type:TEXT    type TEXT and press Return
-  key:NAME:N   hold a key for N polls
+  key:NAME:N   hold a key for N polls, or several with + between them
   dump         save the emulator's memory
   exit         stop the emulator
 """
@@ -13,7 +13,9 @@ import sys
 
 SC = {chr(97 + i): 4 + i for i in range(26)}
 SC.update({str((i + 1) % 10): 30 + i for i in range(10)})
-SC.update({"return": 40, "escape": 41, " ": 44, ".": 55, "f12": 69})
+SC.update({"return": 40, "escape": 41, " ": 44, ".": 55, "f12": 69,
+           "right": 79, "left": 80, "down": 81, "up": 82, "delete": 42,
+           "shift": 225})
 SHIFT = 225
 
 
@@ -39,9 +41,10 @@ def main():
                     now += 4
         elif op == "key":
             name, _, length = arg.rpartition(":")
-            out.append((now, SC[name], 1))
+            codes = [SC[n] for n in name.split("+")]
+            out += [(now, code, 1) for code in codes]
             now += int(length)
-            out.append((now, SC[name], 0))
+            out += [(now, code, 0) for code in codes]
             now += 6
         elif op == "dump":
             out.append((now, -1, 0))

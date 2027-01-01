@@ -13,7 +13,7 @@
 
 /* Notes
  *
- * A small host for the Mac: the whole game, in silence.
+ * A small host for the Mac: the whole game.
  *
  * It reads data/game.decrypted, and keeps leagues and records in the folder
  * that the system gives it. In the menus, up and down choose and space or
@@ -21,7 +21,8 @@
  * starts. In a race the arrow keys drive, space is boost, P pauses and Escape
  * gives up, which loses the race.
  *
- * ponytail: no sound yet; it comes with plan step 7.
+ * SDL asks for sound in a thread of its own. SDL_LockAudioStream() keeps that
+ * thread away while the game changes what plays.
  */
 
 #include <stdlib.h>
@@ -44,26 +45,130 @@
  * high. */
 #define HEIGHT 213
 
-static const u8     *data;
-static u32           pictures[2][SCR_HEIGHT * SCR_ROW_WORDS];
-static u32           last[SCR_HEIGHT * SCR_ROW_WORDS]; /* picture shown */
-static u16           colours[16];                      /* as it has them */
-static int           shown_palette;                    /* offset of them */
-static char         *folder;                           /* for files */
-static SDL_Renderer *renderer;
-static SDL_Texture  *texture;
+#define CHANNELS    4
+#define SOUND_RATE  48000
+#define SOUND_BLOCK 256 /* frames that we mix at once */
+
+/**
+ * One of the Amiga's channels.
+ */
+typedef struct channel
+{
+  const u8 *bytes;     /* the sample, unsigned */
+  double    position;  /* in it */
+  int       length;    /* of it, or 0 when silent */
+  double    step;      /* for each frame */
+  double    next_step; /* to use when the sample repeats, or 0 to stop */
+  int       volume;    /* 0 to 64 */
+} channel_t;
+
+static channel_t        channels[CHANNELS];
+static double           engine_step;
+static SDL_AudioStream *stream; /* NULL if there is no sound */
+static const u8        *data;
+static u32              pictures[2][SCR_HEIGHT * SCR_ROW_WORDS];
+static u32              last[SCR_HEIGHT * SCR_ROW_WORDS]; /* picture shown */
+static u16              colours[16];                      /* as it has them */
+static int              shown_palette;                    /* offset of them */
+static char            *folder;                           /* for files */
+static SDL_Renderer    *renderer;
+static SDL_Texture     *texture;
+
+/**
+ * Mix sound
+ *
+ * SDL calls this in the sound thread when it needs more.
+ *
+ * \param[in] context    Not used.
+ * \param[in] to         Stream to fill.
+ * \param[in] additional Bytes needed now.
+ * \param[in] total      Bytes needed in all, not used.
+ */
+static void mix(void *context, SDL_AudioStream *to, int additional, int total)
+{
+  Sint16     block[SOUND_BLOCK][2]; /* left and right */
+  int        i;                     /* frame */
+  int        c;                     /* channel */
+  channel_t *channel;               /* the same */
+
+  (void)context;
+  (void)total;
+  for (; additional > 0; additional -= sizeof(block))
+  {
+    SDL_zeroa(block);
+    for (c = 0; c < CHANNELS; c++)
+    {
+      channel = &channels[c];
+      for (i = 0; i < SOUND_BLOCK && channel->length; i++)
+      {
+        block[i][c == 1 || c == 2] +=
+            (channel->bytes[(int)channel->position] - 128) * channel->volume;
+        channel->position += channel->step;
+        if (channel->position < channel->length)
+          continue;
+        channel->position -= channel->length;
+        channel->step      = channel->next_step;
+        if (!channel->step)
+          channel->length = 0;
+      }
+    }
+    SDL_PutAudioStreamData(to, block, sizeof(block));
+  }
+}
+
+/**
+ * Change the pitch of the engine
+ *
+ * It changes when the sample next repeats, as on the Amiga.
+ */
+static void set_engine(const scrstate_t *state)
+{
+  SDL_LockAudioStream(stream);
+  engine_step =
+      (double)SCR_ENGINE_CLOCK / SOUND_RATE / scr_engine_period(state);
+  channels[0].next_step = engine_step;
+  SDL_UnlockAudioStream(stream);
+}
+
+/**
+ * disableAudio: Stop all sounds
+ *
+ * The engine is silent until it is played again.
+ */
+static void silence(void)
+{
+  SDL_LockAudioStream(stream);
+  SDL_zeroa(channels);
+  SDL_UnlockAudioStream(stream);
+}
 
 /**
  * Play a sample
  *
- * ponytail: silent until there is a mixer.
+ * The game calls this. The sample takes the place of any other in its channel.
  *
- * \param[in] number Sample.
+ * \param[in] number SCR_SAMPLE_* sound.
  */
 void scr_play_sample(scrstate_t *state, int number)
 {
-  (void)state;
-  (void)number;
+  scr_sample_t sample;    /* what the game says of it */
+  channel_t   *channel;   /* where it plays */
+  int          is_engine; /* it repeats */
+
+  scr_get_sample(data, number, &sample);
+  set_engine(state);
+  channel   = &channels[sample.channel];
+  is_engine = number == SCR_SAMPLE_ENGINE;
+  SDL_LockAudioStream(stream);
+  channel->bytes    = data + sample.start;
+  channel->position = 0;
+  channel->length   = sample.length;
+  channel->step = is_engine
+                      ? engine_step
+                      : (double)SCR_SOUND_CLOCK / SOUND_RATE / sample.period;
+  channel->next_step = is_engine ? engine_step : 0;
+  channel->volume    = sample.volume;
+  SDL_UnlockAudioStream(stream);
 }
 
 /**
@@ -258,6 +363,7 @@ static void race(scrstate_t *state)
   scr_start_race(state);
   change(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
   shown_at = SDL_GetTicks();
+  is_over  = 0;
   do
   {
     while ((ticks = (SDL_GetTicks() - shown_at) / TICK) < 1)
@@ -269,21 +375,25 @@ static void race(scrstate_t *state)
       break;
     if (SDL_tolower(key) == SDLK_P)
     {
+      silence();
       scr_show_pause(state);
       change(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
       while (SDL_tolower(wait_for_key()) != SDLK_P)
         ;
+      scr_play_sample(state, SCR_SAMPLE_ENGINE);
       shown_at = SDL_GetTicks();
     }
     for (i = 0; i < ticks; i++)
       scr_race_tick(state);
+    set_engine(state);
     scr_set_controls(state, controls());
     is_over = scr_race_picture(state, ticks);
     change(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
-    if (is_over)
-      while ((key = wait_for_key()) != SDLK_SPACE && key != SDLK_ESCAPE)
-        ;
   } while (!is_over);
+  silence();
+  if (is_over)
+    while ((key = wait_for_key()) != SDLK_SPACE && key != SDLK_ESCAPE)
+      ;
   scr_end_race(state);
 }
 
@@ -420,6 +530,8 @@ static void run(scrstate_t *state)
  */
 int main(int argc, char **argv)
 {
+  static const SDL_AudioSpec sound = {SDL_AUDIO_S16, 2, SOUND_RATE};
+
   size_t      size;   /* size of the data */
   scrstate_t *state;  /* game state */
   SDL_Window *window; /* window */
@@ -456,6 +568,14 @@ int main(int argc, char **argv)
     fail("Cannot make a texture");
   SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
   folder = SDL_GetPrefPath("", "StuntCarRacer");
+  /* The game plays in silence if this fails. */
+  if (SDL_InitSubSystem(SDL_INIT_AUDIO))
+    stream = SDL_OpenAudioDeviceStream(
+        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &sound, mix, NULL);
+  if (stream)
+    SDL_ResumeAudioStreamDevice(stream);
+  else
+    SDL_Log("No sound: %s", SDL_GetError());
   run(state);
   return 0;
 }

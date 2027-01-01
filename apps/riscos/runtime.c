@@ -13,11 +13,25 @@
 
 /* Notes
  *
- * The compiler support routines GCC expects, for ARMv2
+ * The compiler support routines GCC expects, for ARMv2, and the few C library
+ * routines that the game uses
  */
 
-typedef unsigned int  uint;
-typedef unsigned long size_type;
+#include <stdlib.h>
+#include <string.h>
+
+#define STACK_SIZE 0x4000 /* kept free below the end of memory */
+
+typedef unsigned int uint;
+
+/* Four words, which GCC copies with one LDM and one STM */
+typedef struct
+{
+  uint w[4];
+} quad_t;
+
+extern char  __bss_end[];
+extern char *memory_end; /* crt0.s sets this */
 
 /* ponytail: one bit per step, unroll in assembler if profiling shows it */
 static uint divide(uint n, uint d, uint *rem)
@@ -83,24 +97,79 @@ unsigned long long __aeabi_idivmod(int n, int d)
   return ((unsigned long long)(uint)(n - q * d) << 32) | (uint)q;
 }
 
-void *memcpy(void *dst, const void *src, size_type n)
+void *memcpy(void *dst, const void *src, size_t n)
 {
   char       *d;
   const char *s;
 
   d = dst;
   s = src;
+  if ((((uint)d | (uint)s) & 3) == 0)
+    for (; n >= sizeof(quad_t); n -= sizeof(quad_t))
+    {
+      *(quad_t *)d  = *(const quad_t *)s;
+      d            += sizeof(quad_t);
+      s            += sizeof(quad_t);
+    }
   while (n--)
     *d++ = *s++;
   return dst;
 }
 
-void *memset(void *dst, int c, size_type n)
+void *memset(void *dst, int c, size_t n)
 {
-  char *d;
+  char  *d;
+  quad_t quad;
 
   d = dst;
+  if (((uint)d & 3) == 0)
+  {
+    quad.w[0] = (c & 0xff) * 0x01010101u;
+    quad.w[1] = quad.w[0];
+    quad.w[2] = quad.w[0];
+    quad.w[3] = quad.w[0];
+    for (; n >= sizeof(quad_t); n -= sizeof(quad_t))
+    {
+      *(quad_t *)d  = quad;
+      d            += sizeof(quad_t);
+    }
+  }
   while (n--)
     *d++ = c;
   return dst;
+}
+
+int memcmp(const void *a, const void *b, size_t n)
+{
+  const unsigned char *p;
+  const unsigned char *q;
+
+  p = a;
+  q = b;
+  for (; n; n--, p++, q++)
+    if (*p != *q)
+      return *p - *q;
+  return 0;
+}
+
+/* ponytail: blocks are never freed; the game allocates only at the start */
+void *malloc(size_t size)
+{
+  static char *next;
+
+  char *block;
+
+  if (next == NULL)
+    next = __bss_end;
+  size = (size + 3) & ~3u;
+  if (size > (size_t)(memory_end - STACK_SIZE - next))
+    return NULL;
+  block  = next;
+  next  += size;
+  return block;
+}
+
+void free(void *block)
+{
+  (void)block;
 }

@@ -3,9 +3,19 @@
 CROSS  ?= $(HOME)/src/armv2-gcc/bin/arm-none-eabi-
 CFLAGS  = -std=gnu99 -O2 -Wall -mcpu=arm2 -marm -mno-thumb-interwork \
           -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns \
-          -fno-asynchronous-unwind-tables -Iapps/riscos
+          -fno-asynchronous-unwind-tables -Iapps/riscos -Iapps/riscos/include \
+          -Iinclude -Ilibraries
 
-all: build/Spike,ff8 build/SpikeAuto,ff8
+ENGINE  = $(wildcard libraries/StuntCarRacer/Engine/*.c)
+HEADERS = $(wildcard include/StuntCarRacer/*.h apps/riscos/*.h \
+            apps/riscos/include/*.h libraries/StuntCarRacer/Engine/*.h)
+OBJECTS = $(patsubst %.c,build/riscos/%.o,$(notdir $(ENGINE))) \
+          build/riscos/host-Main.o build/riscos/host-Sound.o
+APP     = build/!StuntCar
+
+all: app build/Spike,ff8 build/SpikeAuto,ff8
+
+app: $(APP)/!RunImage,ff8 $(APP)/!Run,feb $(APP)/Data,ffd
 
 build:
 	mkdir -p $@
@@ -19,6 +29,22 @@ build/spike.o: apps/riscos/Spike.c apps/riscos/swi.h | build
 build/spikeauto.o: apps/riscos/Spike.c apps/riscos/swi.h | build
 	$(CROSS)gcc $(CFLAGS) -DAUTOTEST -c -o $@ $<
 
+build/riscos $(APP):
+	mkdir -p $@
+build/riscos/%.o: libraries/StuntCarRacer/Engine/%.c $(HEADERS) | build/riscos
+	$(CROSS)gcc $(CFLAGS) -c -o $@ $<
+build/riscos/host-%.o: apps/riscos/%.c $(HEADERS) | build/riscos
+	$(CROSS)gcc $(CFLAGS) -c -o $@ $<
+build/StuntCar.elf: build/crt0.o $(OBJECTS) build/runtime.o \
+    apps/riscos/absolute.ld
+	$(CROSS)ld -T apps/riscos/absolute.ld -o $@ $(filter %.o,$^)
+$(APP)/!RunImage,ff8: build/StuntCar.elf | $(APP)
+	$(CROSS)objcopy -O binary $< '$@'
+$(APP)/!Run,feb: apps/riscos/!Run | $(APP)
+	cp $< '$@'
+$(APP)/Data,ffd: data/game.decrypted | $(APP)
+	cp $< '$@'
+
 build/%.elf: build/crt0.o build/%.o build/runtime.o apps/riscos/absolute.ld
 	$(CROSS)ld -T apps/riscos/absolute.ld -o $@ $(filter %.o,$^)
 
@@ -30,5 +56,5 @@ build/SpikeAuto,ff8: build/spikeauto.elf
 clean:
 	rm -rf build
 
-.PHONY: all clean
+.PHONY: all app clean
 .SECONDARY:

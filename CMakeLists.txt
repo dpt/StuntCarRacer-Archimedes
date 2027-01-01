@@ -53,6 +53,7 @@ set(ENGINE_SOURCE_FILES
         libraries/StuntCarRacer/Engine/Scene.h
         libraries/StuntCarRacer/Engine/Screens.c
         libraries/StuntCarRacer/Engine/Screens.h
+        libraries/StuntCarRacer/Engine/Sound.c
         libraries/StuntCarRacer/Engine/State.h
         libraries/StuntCarRacer/Engine/Track.c
         libraries/StuntCarRacer/Engine/Track.h)
@@ -76,7 +77,8 @@ find_program(CLANG_FORMAT clang-format)
 if(CLANG_FORMAT)
   # State.h is aligned by hand: clang-format cannot align fields or macros
   # that have comments or blank lines between them.
-  set(FORMAT_FILES ${ENGINE_SOURCE_FILES} apps/sdl3/Main.c)
+  set(FORMAT_FILES ${ENGINE_SOURCE_FILES} apps/sdl3/Main.c
+      apps/riscos/Main.c apps/riscos/Sound.c apps/riscos/Sound.h)
   list(REMOVE_ITEM FORMAT_FILES libraries/StuntCarRacer/Engine/State.h)
   set(SIGNATURE_SOURCE_FILES ${FORMAT_FILES})
   list(FILTER SIGNATURE_SOURCE_FILES INCLUDE REGEX "\\.c$")
