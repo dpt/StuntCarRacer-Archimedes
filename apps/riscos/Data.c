@@ -90,8 +90,8 @@ static int read_parts(int file, u8 *data)
       !read_bytes(file, parts, start[1] * sizeof(part_t)))
     return 0;
   for (i = 0; i < start[1]; i++)
-    if (parts[i].offset > SCR_DATA_SIZE ||
-        parts[i].length > SCR_DATA_SIZE - parts[i].offset ||
+    if (parts[i].offset > SCR_FULL_SIZE ||
+        parts[i].length > SCR_FULL_SIZE - parts[i].offset ||
         !read_bytes(file, data + parts[i].offset, parts[i].length))
       return 0;
   return 1;
@@ -103,7 +103,7 @@ static int read_parts(int file, u8 *data)
  * Leaves zeros where the file has nothing.
  *
  * \param[in]  name Name of the file.
- * \param[out] data Place for SCR_DATA_SIZE bytes.
+ * \param[out] data Place for SCR_FULL_SIZE bytes.
  *
  * \return          Non-zero if the whole file was good.
  */
@@ -113,7 +113,7 @@ int data_load(const char *name, u8 *data)
   int      file;    /* handle */
   int      is_good; /* whether the whole file was good */
 
-  memset(data, 0, SCR_DATA_SIZE);
+  memset(data, 0, SCR_FULL_SIZE);
   memset(&regs, 0, sizeof(regs));
   regs.r[0] = FIND_OPEN;
   regs.r[1] = (int)name;

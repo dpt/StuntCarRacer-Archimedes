@@ -18,6 +18,7 @@ FILES = (  # name in the zip file, source, file type
     ("!StuntCar/!Help", APP + "!Help,fff", 0xFFF),
     ("!StuntCar/!Boot", APP + "!Boot,feb", 0xFEB),
     ("!StuntCar/!Sprites", APP + "!Sprites,ff9", 0xFF9),
+    ("!StuntCar/!Sprites22", APP + "!Sprites22,ff9", 0xFF9),
     ("!StuntCar/!Run", APP + "!Run,feb", 0xFEB),
     ("!StuntCar/!RunImage", APP + "!RunImage,ff8", 0xFF8),
 )

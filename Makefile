@@ -18,7 +18,7 @@ APP     = build/!StuntCar
 all: app build/Spike,ff8 build/SpikeAuto,ff8
 
 app: $(APP)/!RunImage,ff8 $(APP)/!Run,feb $(APP)/!Boot,feb \
-    $(APP)/!Help,fff $(APP)/!Sprites,ff9 $(APP)/Data,ffd
+    $(APP)/!Help,fff $(APP)/!Sprites,ff9 $(APP)/!Sprites22,ff9 $(APP)/Data,ffd
 
 build:
 	mkdir -p $@
@@ -68,14 +68,17 @@ $(APP)/!Boot,feb: apps/riscos/!Boot | $(APP)
 $(APP)/!Help,fff: apps/riscos/ReadMe | $(APP)
 	cp $< '$@'
 $(APP)/!Sprites,ff9: tools/icon.py | $(APP)
-	python3 $< '$@'
+	python3 $< 12 '$@'
+$(APP)/!Sprites22,ff9: tools/icon.py | $(APP)
+	python3 $< 20 '$@'
 $(APP)/Data,ffd: data/game.decrypted tools/extract.py | $(APP)
 	python3 tools/extract.py --trim $< '$@'
 
 # The application to give to others, without the data.
 package: build/StuntCar.zip
 build/StuntCar.zip: $(APP)/!RunImage,ff8 $(APP)/!Run,feb \
-    $(APP)/!Boot,feb $(APP)/!Help,fff $(APP)/!Sprites,ff9 apps/riscos/ReadMe LICENSE \
+    $(APP)/!Boot,feb $(APP)/!Help,fff $(APP)/!Sprites,ff9 $(APP)/!Sprites22,ff9 \
+    apps/riscos/ReadMe LICENSE \
     tools/extract.py tools/package.py
 	python3 tools/package.py $@
 

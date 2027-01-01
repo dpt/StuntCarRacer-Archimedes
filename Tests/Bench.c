@@ -151,7 +151,7 @@ int main(void)
   int         tick;
   int         controls;
 
-  data = malloc(SCR_DATA_SIZE);
+  data = malloc(SCR_FULL_SIZE);
   if (!data || !load(data))
     return 1;
   state = scr_create(data, 1, screens[0], screens[1]);

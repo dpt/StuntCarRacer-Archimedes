@@ -624,6 +624,26 @@ static int menu_event(void)
 }
 
 /**
+ * Show the title until a key is pressed
+ *
+ * Does nothing if the data file has none: its palette is then all zeros.
+ *
+ * \param[in] data The original program's data.
+ */
+static void title(const scrstate_t *state, const u8 *data)
+{
+  int i; /* byte of the palette */
+
+  for (i = 0; i < 32 && !data[SCR_TITLE_PALETTE + i]; i++)
+    ;
+  if (i == 32)
+    return;
+  scr_draw_title(pictures[scr_shown_screen(state)]);
+  change(scr_shown_screen(state), SCR_TITLE_PALETTE);
+  wait_for_key();
+}
+
+/**
  * Do what the menus ask, until the player leaves
  *
  * Loads the records first, if there are any.
@@ -705,7 +725,7 @@ int main(void)
   scrstate_t *state;    /* game state */
   char        codes[2]; /* VDU 22 */
 
-  data = malloc(SCR_DATA_SIZE);
+  data = malloc(SCR_FULL_SIZE);
   if (!data)
     return FAIL("Stunt Car Racer needs more memory");
   if (!data_load(DATA_FILE, data))
@@ -741,6 +761,7 @@ int main(void)
   if (state)
   {
     sound_start(data);
+    title(state, data);
     run(state);
     sound_finish();
   }

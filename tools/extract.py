@@ -8,7 +8,9 @@ Usage: extract.py DISK.adf OUT          the whole program
 DISK.adf may also be a program that this script extracted before.
 
 Handles the original disk and the Quartex cracked image, as the WHDLoad slave
-(StuntCarRacerSlave.s) does. OUT holds copyrighted data: never commit it.
+(StuntCarRacerSlave.s) does. The title picture, which the
+disk's loader shows, follows the program. OUT holds copyrighted data: never
+commit it.
 """
 import struct
 import sys
@@ -16,6 +18,8 @@ import sys
 GAME_SIZE = 408540
 KEYS = (0xC905B365, 0xA0CFF27B, 0x59F3A592)  # d5, d6, d7 in the slave
 FIRST_LONG = 0x207C0000
+TITLE_SIZE = 32 + 32000  # palette of 16 words, then the picture
+TITLE_KEYS = (30, 20, 0x5AF83C30)
 MASK = 0xFFFFFFFF
 
 # What the port reads, in whole blocks of ref/layout.txt. The rest is the
@@ -70,21 +74,35 @@ def encrypt(data, keys=KEYS):
 
 
 def extract(disk):
-    if len(disk) == GAME_SIZE:
-        game = disk
+    if len(disk) in (GAME_SIZE, GAME_SIZE + TITLE_SIZE):
+        game = disk[:GAME_SIZE]
+        title = disk[GAME_SIZE:]
     elif disk[0x2C00:0x2C04] == bytes.fromhex("6000007a"):
         game = decrypt(disk[0xE898:0xE898 + GAME_SIZE + 4])[4:]
+        title = decrypt(disk[0x4618:0x4618 + TITLE_SIZE], TITLE_KEYS)
     else:
         game = disk[0xDC00:0xDC00 + GAME_SIZE]
+        title = disk[0x397C:0x397C + TITLE_SIZE]
     if len(game) != GAME_SIZE or struct.unpack(">I", game[:4])[0] != FIRST_LONG:
         raise ValueError("not a supported PAL disk image")
-    return game
+    return game + title if is_title(title) else game
+
+
+def is_title(title):
+    """Other cracked disks may have something else in its place."""
+    if len(title) != TITLE_SIZE:
+        return False
+    palette = struct.unpack(">16H", title[:32])
+    return any(palette) and not any(c & ~0x777 for c in palette)
 
 
 def trim(game):
-    parts = [game[start:end] for start, end in PARTS]
-    table = [n for start, end in PARTS for n in (start, end - start)]
-    return struct.pack("<4sI%dI" % len(table), b"SCR1", len(PARTS), *table) + b"".join(parts)
+    places = PARTS
+    if len(game) > GAME_SIZE:
+        places += ((GAME_SIZE, len(game)),)
+    parts = [game[start:end] for start, end in places]
+    table = [n for start, end in places for n in (start, end - start)]
+    return struct.pack("<4sI%dI" % len(table), b"SCR1", len(places), *table) + b"".join(parts)
 
 
 def selftest():
@@ -93,9 +111,17 @@ def selftest():
     original[0x2C00:0x2C04] = bytes.fromhex("6000007a")
     original[0xE898:0xE898 + GAME_SIZE + 4] = encrypt(b"\0\0\0\0" + game)
     assert extract(bytes(original)) == game
+    title = struct.pack(">16H", *(i * 0x111 & 0x777 for i in range(16)))
+    title += bytes(i * 5 & 255 for i in range(32000))
+    original[0x4618:0x4618 + TITLE_SIZE] = encrypt(title, TITLE_KEYS)
+    assert extract(bytes(original)) == game + title
     cracked = bytearray(901120)
     cracked[0xDC00:0xDC00 + GAME_SIZE] = game
     assert extract(bytes(cracked)) == game
+    cracked[0x397C:0x397C + TITLE_SIZE] = title
+    assert extract(bytes(cracked)) == game + title
+    assert extract(game + title) == game + title
+    assert trim(game + title).endswith(title)
     try:
         extract(bytes(901120))
     except ValueError:

@@ -27,7 +27,7 @@
  * Load the data file that tools/extract.py makes for the Archimedes.
  *
  * \param[in]  name Name of the file.
- * \param[out] data Place for SCR_DATA_SIZE bytes, each part at its place in the
+ * \param[out] data Place for SCR_FULL_SIZE bytes, each part at its place in the
  *                  original program.
  *
  * \return Non-zero if the whole file was good.

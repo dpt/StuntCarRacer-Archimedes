@@ -23,23 +23,28 @@ On that computer, put the disk image beside the file extract.py and type:
   python3 extract.py --trim DISK.adf Data
 
 with your file's name in place of DISK.adf. This makes a file called Data, of
-about 340K. Copy it into the !StuntCar directory. To open that directory,
+about 370K. Copy it into the !StuntCar directory. To open that directory,
 hold down Shift and double-click on !StuntCar. The type of the file does not
 matter.
 
 The data is copyright, so do not give it to others.
 
+A Data file made for version 1.0 still works, but has no title picture. Make
+it again to add the picture.
+
 
 Starting
 --------
 
-Double-click on !StuntCar. It needs 672K of free memory, and 80K of screen
+Double-click on !StuntCar. It needs 688K of free memory, and 80K of screen
 memory, which it claims for itself if it can. If there is not enough, leave
 other programs first.
 
 
 Keys
 ----
+
+At the title, press any key.
 
 In the menus:
   up, down or a digit     choose a line
@@ -71,4 +76,4 @@ Differences from the Amiga version
 ----------------------------------
 
 The link to another computer is left out. Pictures are drawn about 23 times
-a second on an ARM2.
+a second on an ARM2. Sounds come from the middle, not from one side each.

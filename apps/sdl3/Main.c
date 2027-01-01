@@ -19,7 +19,8 @@
  * that the system gives it. In the menus, up and down choose and space or
  * Return accepts. Before a race, left and right turn the track and space
  * starts. In a race the arrow keys drive, space is boost, P pauses and Escape
- * gives up, which loses the race.
+ * gives up, which loses the race. A joystick or gamepad does as well, with a
+ * button for space.
  *
  * SDL asks for sound in a thread of its own. SDL_LockAudioStream() keeps that
  * thread away while the game changes what plays.
@@ -37,6 +38,8 @@
 #define SCALE     3
 #define FADE_TIME 40 /* milliseconds for a step */
 #define PATH_SIZE 1024
+
+#define STICK_MOVED 16384 /* of 32767: further than this counts */
 
 /* Most ticks in one picture. If slower than this, the race slows too. */
 #define MOST_TICKS 12
@@ -71,13 +74,17 @@ static u32              last[SCR_HEIGHT * SCR_ROW_WORDS]; /* picture shown */
 static u16              colours[16];                      /* as it has them */
 static int              shown_palette;                    /* offset of them */
 static char            *folder;                           /* for files */
+static SDL_Joystick    *joystick; /* NULL if there is none */
+static SDL_Gamepad     *gamepad; /* the same, or NULL if SDL has no map of it */
 static SDL_Renderer    *renderer;
 static SDL_Texture     *texture;
 
 /**
  * Mix sound
  *
- * SDL calls this in the sound thread when it needs more.
+ * SDL calls this in the sound thread when it needs more. The Amiga had two
+ * channels on each side, but here all are in the middle. Four at their loudest
+ * just fit in 16 bits.
  *
  * \param[in] context    Not used.
  * \param[in] to         Stream to fill.
@@ -86,10 +93,10 @@ static SDL_Texture     *texture;
  */
 static void mix(void *context, SDL_AudioStream *to, int additional, int total)
 {
-  Sint16     block[SOUND_BLOCK][2]; /* left and right */
-  int        i;                     /* frame */
-  int        c;                     /* channel */
-  channel_t *channel;               /* the same */
+  Sint16     block[SOUND_BLOCK]; /* frames */
+  int        i;                  /* frame */
+  int        c;                  /* channel */
+  channel_t *channel;            /* the same */
 
   (void)context;
   (void)total;
@@ -101,7 +108,7 @@ static void mix(void *context, SDL_AudioStream *to, int additional, int total)
       channel = &channels[c];
       for (i = 0; i < SOUND_BLOCK && channel->length; i++)
       {
-        block[i][c == 1 || c == 2] +=
+        block[i] +=
             (channel->bytes[(int)channel->position] - 128) * channel->volume;
         channel->position += channel->step;
         if (channel->position < channel->length)
@@ -187,16 +194,108 @@ static void fail(const char *what)
 }
 
 /**
+ * Open a joystick
+ *
+ * Keeps the one in use while it is connected. Otherwise takes the first.
+ */
+static void find_joystick(void)
+{
+  SDL_JoystickID *ids; /* those connected, ending with 0 */
+
+  if (joystick && SDL_JoystickConnected(joystick))
+    return;
+  if (gamepad)
+    SDL_CloseGamepad(gamepad);
+  else if (joystick)
+    SDL_CloseJoystick(joystick);
+  gamepad  = NULL;
+  joystick = NULL;
+  ids      = SDL_GetJoysticks(NULL);
+  if (ids && ids[0])
+  {
+    gamepad = SDL_OpenGamepad(ids[0]);
+    joystick =
+        gamepad ? SDL_GetGamepadJoystick(gamepad) : SDL_OpenJoystick(ids[0]);
+  }
+  SDL_free(ids);
+}
+
+/**
+ * Read the joystick
+ *
+ * A gamepad has its left stick, direction pad and four main buttons. In a race
+ * the stick and pad only steer: the right trigger accelerates and the left one
+ * brakes. Other joysticks have their first two axes, first hat and every
+ * button.
+ *
+ * \param[in] is_racing Non-zero for the controls of a race.
+ *
+ * \return              Bits of SCR_INPUT_ACCELERATE and the rest.
+ */
+static int read_joystick(int is_racing)
+{
+  int   x;      /* right is positive */
+  int   y;      /* back is positive */
+  Uint8 hat;    /* bits of SDL_HAT_UP and the rest */
+  int   button; /* non-zero if any is down */
+  int   i;      /* button */
+
+  if (!joystick)
+    return 0;
+  hat    = 0;
+  button = 0;
+  if (gamepad)
+  {
+    x = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+    y = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
+    if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP))
+      hat |= SDL_HAT_UP;
+    if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN))
+      hat |= SDL_HAT_DOWN;
+    if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))
+      hat |= SDL_HAT_LEFT;
+    if (SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
+      hat |= SDL_HAT_RIGHT;
+    if (is_racing)
+    {
+      y    = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) -
+             SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+      hat &= SDL_HAT_LEFT | SDL_HAT_RIGHT;
+    }
+    for (i = SDL_GAMEPAD_BUTTON_SOUTH; i <= SDL_GAMEPAD_BUTTON_NORTH; i++)
+      button |= SDL_GetGamepadButton(gamepad, i);
+  }
+  else
+  {
+    x   = SDL_GetJoystickAxis(joystick, 0);
+    y   = SDL_GetJoystickAxis(joystick, 1);
+    hat = SDL_GetJoystickHat(joystick, 0);
+    for (i = SDL_GetNumJoystickButtons(joystick) - 1; i >= 0; i--)
+      button |= SDL_GetJoystickButton(joystick, i);
+  }
+  return (y < -STICK_MOVED || hat & SDL_HAT_UP ? SCR_INPUT_ACCELERATE : 0) |
+         (y > STICK_MOVED || hat & SDL_HAT_DOWN ? SCR_INPUT_BRAKE : 0) |
+         (x < -STICK_MOVED || hat & SDL_HAT_LEFT ? SCR_INPUT_LEFT : 0) |
+         (x > STICK_MOVED || hat & SDL_HAT_RIGHT ? SCR_INPUT_RIGHT : 0) |
+         (button ? SCR_INPUT_BOOST : 0);
+}
+
+/**
  * Find the next key pressed
  *
- * Leaves the program if the window is closed.
+ * Leaves the program if the window is closed. Moving the joystick gives the
+ * same keys as the arrows, and its button gives a space.
  *
  * \return Keycode, a capital if shift is down, or 0 if there is none.
  */
 static int key_pressed(void)
 {
+  static int old_stick; /* joystick when last read */
+
   SDL_Event event; /* next event */
   int       key;   /* keycode */
+  int       stick; /* joystick now */
+  int       moved; /* what is new */
 
   while (SDL_PollEvent(&event))
   {
@@ -205,6 +304,9 @@ static int key_pressed(void)
       SDL_Quit();
       exit(0);
     }
+    if (event.type == SDL_EVENT_JOYSTICK_ADDED ||
+        event.type == SDL_EVENT_JOYSTICK_REMOVED)
+      find_joystick();
     if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
     {
       key = event.key.key;
@@ -213,7 +315,18 @@ static int key_pressed(void)
                  : key;
     }
   }
-  return 0;
+  stick     = read_joystick(0);
+  moved     = stick & ~old_stick;
+  old_stick = stick;
+  if (moved & SCR_INPUT_ACCELERATE)
+    return SDLK_UP;
+  if (moved & SCR_INPUT_BRAKE)
+    return SDLK_DOWN;
+  if (moved & SCR_INPUT_LEFT)
+    return SDLK_LEFT;
+  if (moved & SCR_INPUT_RIGHT)
+    return SDLK_RIGHT;
+  return moved & SCR_INPUT_BOOST ? SDLK_SPACE : 0;
 }
 
 /**
@@ -331,7 +444,7 @@ static void preview(scrstate_t *state)
 /**
  * Read the controls
  *
- * Looks at which keys are down.
+ * Looks at which keys are down, and at the joystick.
  *
  * \return Bits of SCR_INPUT_ACCELERATE and the rest.
  */
@@ -340,7 +453,8 @@ static int controls(void)
   const bool *is_down; /* state of each key */
 
   is_down = SDL_GetKeyboardState(NULL);
-  return (is_down[SDL_SCANCODE_UP] ? SCR_INPUT_ACCELERATE : 0) |
+  return read_joystick(1) |
+         (is_down[SDL_SCANCODE_UP] ? SCR_INPUT_ACCELERATE : 0) |
          (is_down[SDL_SCANCODE_DOWN] ? SCR_INPUT_BRAKE : 0) |
          (is_down[SDL_SCANCODE_LEFT] ? SCR_INPUT_LEFT : 0) |
          (is_down[SDL_SCANCODE_RIGHT] ? SCR_INPUT_RIGHT : 0) |
@@ -480,6 +594,21 @@ static int menu_event(void)
 }
 
 /**
+ * Show the title until a key is pressed
+ *
+ * Call this only if the data has one.
+ */
+static void title(const scrstate_t *state)
+{
+  u32 *screen; /* picture to draw in */
+
+  screen = pictures[scr_shown_screen(state)];
+  scr_draw_title(screen);
+  change(screen, SCR_TITLE_PALETTE);
+  wait_for_key();
+}
+
+/**
  * Do what the menus ask, until the player closes the window
  *
  * Does not return.
@@ -530,7 +659,7 @@ static void run(scrstate_t *state)
  */
 int main(int argc, char **argv)
 {
-  static const SDL_AudioSpec sound = {SDL_AUDIO_S16, 2, SOUND_RATE};
+  static const SDL_AudioSpec sound = {SDL_AUDIO_S16, 1, SOUND_RATE};
 
   size_t      size;   /* size of the data */
   scrstate_t *state;  /* game state */
@@ -541,7 +670,7 @@ int main(int argc, char **argv)
   if (!SDL_Init(SDL_INIT_VIDEO))
     fail("Cannot start SDL");
   data = SDL_LoadFile(DATA_FILE, &size);
-  if (!data || size != SCR_DATA_SIZE)
+  if (!data || (size != SCR_DATA_SIZE && size != SCR_FULL_SIZE))
     fail("Cannot read " DATA_FILE ". Run this from the project's folder; "
          "README.md says how to make the file.");
   state = scr_create(data, SDL_rand_bits(), pictures[0], pictures[1]);
@@ -567,6 +696,8 @@ int main(int argc, char **argv)
   if (!texture)
     fail("Cannot make a texture");
   SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+  if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+    SDL_Log("No joystick: %s", SDL_GetError());
   folder = SDL_GetPrefPath("", "StuntCarRacer");
   /* The game plays in silence if this fails. */
   if (SDL_InitSubSystem(SDL_INIT_AUDIO))
@@ -576,6 +707,8 @@ int main(int argc, char **argv)
     SDL_ResumeAudioStreamDevice(stream);
   else
     SDL_Log("No sound: %s", SDL_GetError());
+  if (size == SCR_FULL_SIZE)
+    title(state);
   run(state);
   return 0;
 }
