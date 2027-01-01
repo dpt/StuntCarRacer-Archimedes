@@ -17,7 +17,8 @@ APP     = build/!StuntCar
 
 all: app build/Spike,ff8 build/SpikeAuto,ff8
 
-app: $(APP)/!RunImage,ff8 $(APP)/!Run,feb $(APP)/Data,ffd
+app: $(APP)/!RunImage,ff8 $(APP)/!Run,feb $(APP)/!Boot,feb \
+    $(APP)/!Sprites,ff9 $(APP)/Data,ffd
 
 build:
 	mkdir -p $@
@@ -62,13 +63,17 @@ build/Bench,ff8: build/Bench.elf
 
 $(APP)/!Run,feb: apps/riscos/!Run | $(APP)
 	cp $< '$@'
+$(APP)/!Boot,feb: apps/riscos/!Boot | $(APP)
+	cp $< '$@'
+$(APP)/!Sprites,ff9: tools/icon.py | $(APP)
+	python3 $< '$@'
 $(APP)/Data,ffd: data/game.decrypted tools/extract.py | $(APP)
 	python3 tools/extract.py --trim $< '$@'
 
 # The application to give to others, without the data.
 package: build/StuntCar.zip
 build/StuntCar.zip: $(APP)/!RunImage,ff8 $(APP)/!Run,feb \
-    apps/riscos/ReadMe tools/extract.py tools/package.py
+    $(APP)/!Boot,feb $(APP)/!Sprites,ff9 apps/riscos/ReadMe tools/extract.py tools/package.py
 	python3 tools/package.py $@
 
 build/%.elf: build/crt0.o build/%.o build/runtime.o build/fast.o \

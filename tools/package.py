@@ -15,6 +15,8 @@ FILES = (  # name in the zip file, source, file type
     ("ReadMe", "apps/riscos/ReadMe", 0xFFF),
     ("extract.py", "tools/extract.py", 0xFFF),
     ("!StuntCar/!Help", "apps/riscos/ReadMe", 0xFFF),
+    ("!StuntCar/!Boot", APP + "!Boot,feb", 0xFEB),
+    ("!StuntCar/!Sprites", APP + "!Sprites,ff9", 0xFF9),
     ("!StuntCar/!Run", APP + "!Run,feb", 0xFEB),
     ("!StuntCar/!RunImage", APP + "!RunImage,ff8", 0xFF8),
 )
