@@ -62,7 +62,6 @@ On the Mac, close the window to leave.
 - [Status](docs/status.md): what works and how far it is checked.
 - [Development](docs/development.md): the code, building, releases and tools.
 - [Testing](docs/testing.md): comparisons with the original, and the benchmark.
-- [To do](TODO.md)
 
 ## Licence
 

@@ -16,6 +16,8 @@ The code follows the standards of the sibling ChaseHQ C port. Where a routine is
 
 We use GCC 8.5 because later releases dropped ARMv2. The program links no C library: `apps/riscos/` holds the start-up code, SWI calls, division and the few library routines that the game uses.
 
+We do not use [ArchieSDK](https://gitlab.com/_targz/archiesdk). It has the same compiler, its memory routines are slower than ours, and in January 2027 its `memcmp` and `memmove` gave wrong results.
+
 `make` builds `build/!StuntCar`, a RISC OS application. It puts the parts of `data/game.decrypted` that the game reads into the application's `Data` file, so do not give the result to others. `make package` builds `build/StuntCar.zip` to give away instead: the application without `Data`, `tools/extract.py` to make that file from a disk image, and `apps/riscos/ReadMe`, which explains how. The application has the same text as its `!Help`. Unpack the zip file on RISC OS, so that the files keep their types. The list of parts is in `tools/extract.py`; if the game starts to read something new, add it there.
 
 ## Releases
