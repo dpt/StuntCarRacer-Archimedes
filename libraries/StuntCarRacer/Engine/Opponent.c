@@ -57,7 +57,14 @@
  */
 static int has_trait(scrstate_t *state, int trait)
 {
-  return game_data[TRAITS + state->opponent_id] & trait;
+  int driver; /* whose traits to use */
+
+  /* With several players, opponents 0 and 1 stand for two of the drivers. */
+  driver = state->additional_player_count
+               ? state->driver_cars[state->opponent_id & 1]
+               : state->opponent_id;
+
+  return game_data[TRAITS + driver] & trait;
 }
 
 /* ----------------------------------------------------------------------- */

@@ -89,6 +89,125 @@ SCR_API void scr_destroy(scrstate_t *state);
 
 /* ----------------------------------------------------------------------- */
 
+/* A host runs the whole game like this:
+ *
+ *   answer = scr_menu_start(state);
+ *   forever
+ *     SCR_MENU_SHOW: show the picture scr_shown_screen(state)
+ *     SCR_MENU_FADE: the same, but fade from the old palette to the new one,
+ *                    which is scr_menu_palette(state)
+ *     SCR_MENU_RACE: run a race as below, without scr_set_race(), then
+ *                    answer = scr_menu(state, SCR_MENU_RACED)
+ *     SCR_MENU_SAVE: scr_save() and write the file scr_menu_file_name(state),
+ *                    then answer = scr_menu(state, SCR_MENU_DONE) or
+ *                    SCR_MENU_FAILED
+ *     SCR_MENU_LOAD: the same with reading the file and scr_load()
+ *     otherwise:     wait for a key, then answer = scr_menu(state, key)
+ *
+ * After each race of the league it may save the records too. */
+
+/* What the player does. Other values are the codes of characters. */
+#define SCR_MENU_DELETE 0x08
+#define SCR_MENU_RETURN 0x0d
+#define SCR_MENU_UP     0x100
+#define SCR_MENU_DOWN   0x101
+#define SCR_MENU_FIRE   0x102
+
+/* What the host has done */
+#define SCR_MENU_RACED  0x103
+#define SCR_MENU_DONE   0x104
+#define SCR_MENU_FAILED 0x105
+
+/* What the host must do */
+#define SCR_MENU_WAIT 0
+#define SCR_MENU_SHOW 1
+#define SCR_MENU_FADE 2
+#define SCR_MENU_RACE 3
+#define SCR_MENU_LOAD 4
+#define SCR_MENU_SAVE 5
+
+/* Sizes of files */
+#define SCR_SAVE_SIZE    512
+#define SCR_RECORDS_SIZE 518
+
+/**
+ * Start the front end, with a new career.
+ *
+ * \return What the host must do, SCR_MENU_*.
+ */
+SCR_API int scr_menu_start(scrstate_t *state);
+
+/**
+ * Tell the front end what happened.
+ *
+ * \param[in] event Character or SCR_MENU_* event.
+ *
+ * \return          What the host must do, SCR_MENU_*.
+ */
+SCR_API int scr_menu(scrstate_t *state, int event);
+
+/**
+ * Find the palette of the picture that the front end drew last.
+ *
+ * \return Offset in the data.
+ */
+SCR_API int scr_menu_palette(const scrstate_t *state);
+
+/**
+ * Get the name of the file to load or save.
+ *
+ * \return Name of 1 to 8 capital letters and digits.
+ */
+SCR_API const char *scr_menu_file_name(const scrstate_t *state);
+
+/**
+ * Move a palette one step towards another.
+ *
+ * To fade, call this each two 50ths of a second: first with is_out non-zero
+ * and the old picture shown, then with is_out zero and the new one.
+ *
+ * \param[in,out] palette Sixteen colours, $0RGB with three bits for each gun.
+ * \param[in]     target  Offset of the new palette in the data.
+ * \param[in]     is_out  Non-zero to fade all colours to the new first one.
+ *
+ * \return                Non-zero if the palette changed.
+ */
+SCR_API int scr_fade(u16 *palette, int target, int is_out);
+
+/**
+ * Save the league.
+ *
+ * \param[out] block SCR_SAVE_SIZE bytes for the file.
+ */
+SCR_API void scr_save(const scrstate_t *state, u8 *block);
+
+/**
+ * Load a league. Changes nothing if it is not good.
+ *
+ * \param[in] block SCR_SAVE_SIZE bytes from a file.
+ *
+ * \return          Non-zero if it was loaded.
+ */
+SCR_API int scr_load(scrstate_t *state, const u8 *block);
+
+/**
+ * Save the track records.
+ *
+ * \param[out] block SCR_RECORDS_SIZE bytes for the file.
+ */
+SCR_API void scr_save_records(const scrstate_t *state, u8 *block);
+
+/**
+ * Load the track records. Changes nothing if they are not good.
+ *
+ * \param[in] block SCR_RECORDS_SIZE bytes from a file.
+ *
+ * \return          Non-zero if they were loaded.
+ */
+SCR_API int scr_load_records(scrstate_t *state, const u8 *block);
+
+/* ----------------------------------------------------------------------- */
+
 /* A host runs a race like this:
  *
  *   scr_set_race(state, track, opponent, is_super_league);

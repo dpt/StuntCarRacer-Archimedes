@@ -28,8 +28,11 @@ set(ENGINE_SOURCE_FILES
         libraries/StuntCarRacer/Engine/Game.c
         libraries/StuntCarRacer/Engine/Input.c
         libraries/StuntCarRacer/Engine/Input.h
+        libraries/StuntCarRacer/Engine/League.c
+        libraries/StuntCarRacer/Engine/League.h
         libraries/StuntCarRacer/Engine/Maths.c
         libraries/StuntCarRacer/Engine/Maths.h
+        libraries/StuntCarRacer/Engine/Menu.c
         libraries/StuntCarRacer/Engine/Opponent.c
         libraries/StuntCarRacer/Engine/Opponent.h
         libraries/StuntCarRacer/Engine/Paint.c
@@ -45,8 +48,11 @@ set(ENGINE_SOURCE_FILES
         libraries/StuntCarRacer/Engine/Preview.c
         libraries/StuntCarRacer/Engine/Race.c
         libraries/StuntCarRacer/Engine/Race.h
+        libraries/StuntCarRacer/Engine/Save.c
         libraries/StuntCarRacer/Engine/Scene.c
         libraries/StuntCarRacer/Engine/Scene.h
+        libraries/StuntCarRacer/Engine/Screens.c
+        libraries/StuntCarRacer/Engine/Screens.h
         libraries/StuntCarRacer/Engine/State.h
         libraries/StuntCarRacer/Engine/Track.c
         libraries/StuntCarRacer/Engine/Track.h)

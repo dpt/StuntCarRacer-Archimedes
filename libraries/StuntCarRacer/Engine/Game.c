@@ -234,6 +234,9 @@ void scr_end_race(scrstate_t *state)
 {
   int slot; /* player's best lap in the recorded times */
 
+  /* The player may leave before the end, and then loses. */
+  if (!state->race_completion_state)
+    state->race_outcome_flags = 0xc0;
   if (!NEGATIVE(state->selected_track_in_division) ||
       state->additional_player_count)
   {

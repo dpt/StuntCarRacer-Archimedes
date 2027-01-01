@@ -11,7 +11,9 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 - 68000 reference: runs the original game on the Mac, including all eight tracks and a league race.
 - Game code: maths, random numbers, track loading, the player's controls, car physics and position on the track, the engine's pitch, the opponent, collisions between the cars, damage, lap times and the end of a race are translated and match the original.
 - Drawing: the view of the road and everything in front of it (dust, sparks, the car, wheels, flames, chains and messages) match the original pixel for pixel. The strips of tyre that the Amiga shows as hardware sprites are only checked by eye. The dashboard's instruments and the track preview match too, except that the port shows the icons for who leads and who won the last lap, which version 1.1 draws where they are never seen.
-- Whole races: the port's own main loop matches the original's in every picture, on all eight tracks. A small Mac program plays them. Menus, the league, sound and the Archimedes program are still to do.
+- Whole races: the port's own main loop matches the original's in every picture, on all eight tracks.
+- Front end: the menus, the league for one to eight players, the results, the hall of fame and the files. Each page matches the original pixel for pixel, except the two pages about files, and so do the league's rules. Left out: the link to another computer, the index of 30 games on a disc, the moment in which a chosen line changes colour and the hidden key that skips a race.
+- A small Mac program plays the whole game, in silence. Sound and the Archimedes program are still to do.
 
 ## The code
 
@@ -23,13 +25,15 @@ The code follows the standards of the sibling ChaseHQ C port. Where a routine is
 
 ## Playing on the Mac
 
-`apps/sdl3/Main.c` is a small host that needs SDL3 and `data/game.decrypted`. It has no menus and no sound.
+`apps/sdl3/Main.c` is a small host that needs SDL3 and `data/game.decrypted`. It has no sound.
 
     cmake -S . -B build/cmake
     cmake --build build/cmake
-    build/cmake/StuntCarRacer [practice] [super]
+    build/cmake/StuntCarRacer
 
-`practice` removes the opponent and `super` chooses the super league. Before a race, up and down choose the track, left and right turn it and space starts. In a race the arrow keys drive, space is boost and P pauses. Escape goes back.
+In the menus, up and down or the digits choose a line, and space or Return accepts it. Before a race, left and right turn the track and space starts. In a race the arrow keys drive, space is boost and P pauses. Escape gives up, which loses a league race. Close the window to leave.
+
+Saved leagues and the track records are files in `~/Library/Application Support/StuntCarRacer/`.
 
 ## The reference
 
@@ -48,7 +52,7 @@ Then:
 
 `symbols.py` matches every source instruction with the slave, so it also proves that the two agree. Commit `aac267a` is version 1.1; later source adds Enhanced Graphics.
 
-`Tests/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. `Tests/Races.c` runs the C version beside the original in nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables, and every pixel of the view and of the car in front of it. `Tests/one.sh STEPS FILE...` is a quicker version for some of the files.
+`Tests/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. `Tests/Races.c` runs the C version beside the original in nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables, and every pixel of the view and of the car in front of it. `Tests/Screens.c` and `Tests/League.c` do the same for the pages and the rules of the league, and `Tests/Menu.c` plays seasons, saves and loads without the original. `Tests/one.sh STEPS FILE...` is a quicker version for some of the files.
 
 `build/ref` plays a script of joystick and key presses and saves screenshots or memory. `ref/scenarios.py` writes ten such scripts. `ref/layout.txt` lists every data block and how the program used it in those runs; "unused" means only that these runs did not reach it.
 

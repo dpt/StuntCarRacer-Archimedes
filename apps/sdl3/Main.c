@@ -13,15 +13,15 @@
 
 /* Notes
  *
- * A small host for the Mac: play a race without the menus, in silence.
+ * A small host for the Mac: the whole game, in silence.
  *
- * Usage: StuntCarRacer [practice] [super]
+ * It reads data/game.decrypted, and keeps leagues and records in the folder
+ * that the system gives it. In the menus, up and down choose and space or
+ * Return accepts. Before a race, left and right turn the track and space
+ * starts. In a race the arrow keys drive, space is boost, P pauses and Escape
+ * gives up, which loses the race.
  *
- * It reads data/game.decrypted. Before a race, up and down choose the track,
- * left and right turn it and space starts. In a race the arrow keys drive,
- * space is boost and P pauses. Escape goes back.
- *
- * ponytail: no menus or sound yet; they come with plan steps 6 and 7.
+ * ponytail: no sound yet; it comes with plan step 7.
  */
 
 #include <stdlib.h>
@@ -34,6 +34,8 @@
 #define DATA_FILE "data/game.decrypted"
 #define TICK      20 /* milliseconds */
 #define SCALE     3
+#define FADE_TIME 40 /* milliseconds for a step */
+#define PATH_SIZE 1024
 
 /* Most ticks in one picture. If slower than this, the race slows too. */
 #define MOST_TICKS 12
@@ -42,8 +44,12 @@
  * high. */
 #define HEIGHT 213
 
-static u8           *data;
+static const u8     *data;
 static u32           pictures[2][SCR_HEIGHT * SCR_ROW_WORDS];
+static u32           last[SCR_HEIGHT * SCR_ROW_WORDS]; /* picture shown */
+static u16           colours[16];                      /* as it has them */
+static int           shown_palette;                    /* offset of them */
+static char         *folder;                           /* for files */
 static SDL_Renderer *renderer;
 static SDL_Texture  *texture;
 
@@ -80,11 +86,12 @@ static void fail(const char *what)
  *
  * Leaves the program if the window is closed.
  *
- * \return Scancode of the key, or 0 if there is none.
+ * \return Keycode, a capital if shift is down, or 0 if there is none.
  */
 static int key_pressed(void)
 {
   SDL_Event event; /* next event */
+  int       key;   /* keycode */
 
   while (SDL_PollEvent(&event))
   {
@@ -94,7 +101,12 @@ static int key_pressed(void)
       exit(0);
     }
     if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
-      return event.key.scancode;
+    {
+      key = event.key.key;
+      return event.key.mod & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS) && key < 0x80
+                 ? SDL_toupper(key)
+                 : key;
+    }
   }
   return 0;
 }
@@ -104,11 +116,11 @@ static int key_pressed(void)
  *
  * Sleeps until then.
  *
- * \return Scancode of the key.
+ * \return Keycode, as from key_pressed().
  */
 static int wait_for_key(void)
 {
-  int key; /* scancode */
+  int key; /* keycode */
 
   while (!(key = key_pressed()))
     SDL_WaitEvent(NULL);
@@ -118,33 +130,28 @@ static int wait_for_key(void)
 /**
  * Show a picture in the window
  *
- * Turns it into the colours of a palette.
+ * Uses the colours as they are now.
  *
- * \param[in] screen  Picture.
- * \param[in] palette Offset of the palette in the data.
+ * \param[in] screen Picture.
  */
-static void show(const u32 *screen, int palette)
+static void show(const u32 *screen)
 {
-  int       i;           /* colour */
-  const u8 *p;           /* colour in the palette */
-  int       value;       /* its bits */
-  u32       colours[16]; /* palette as the texture has it */
-  int       gun;         /* place of a gun's bits */
-  int       x;           /* value of a gun, then column */
-  void     *pixels;      /* pixels of the texture */
-  int       pitch;       /* bytes in a row of the texture */
-  int       y;           /* row */
-  u32      *row;         /* start of the row */
+  int   i;         /* colour */
+  u32   pixel[16]; /* colours as the texture has them */
+  int   gun;       /* place of a gun's bits */
+  int   x;         /* value of a gun, then column */
+  void *pixels;    /* pixels of the texture */
+  int   pitch;     /* bytes in a row of the texture */
+  int   y;         /* row */
+  u32  *row;       /* start of the row */
 
   for (i = 0; i < 16; i++)
   {
-    p          = data + palette + i * 2;
-    value      = p[0] << 8 | p[1];
-    colours[i] = 0xff;
+    pixel[i] = 0xff;
     for (gun = 8; gun >= 0; gun -= 4)
     {
-      x          = value >> gun & 7;
-      colours[i] = colours[i] << 8 | (x ? x * 2 + 1 : 0) * 0x11;
+      x        = colours[i] >> gun & 7;
+      pixel[i] = pixel[i] << 8 | (x ? x * 2 + 1 : 0) * 0x11;
     }
   }
   if (!SDL_LockTexture(texture, NULL, &pixels, &pitch))
@@ -153,8 +160,7 @@ static void show(const u32 *screen, int palette)
   {
     row = (u32 *)((u8 *)pixels + y * pitch);
     for (x = 0; x < SCR_WIDTH; x++)
-      row[x] =
-          colours[screen[y * SCR_ROW_WORDS + (x >> 3)] >> (x & 7) * 4 & 15];
+      row[x] = pixel[screen[y * SCR_ROW_WORDS + (x >> 3)] >> (x & 7) * 4 & 15];
   }
   SDL_UnlockTexture(texture);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -164,47 +170,57 @@ static void show(const u32 *screen, int palette)
 }
 
 /**
- * Let the player choose a track
+ * Show a picture, and fade to it if its palette is new
  *
- * Shows each one in turn.
+ * Keeps a copy, because the game may draw over a picture before it fades out.
  *
- * \param[in,out] track    Track.
- * \param[in]     opponent Opponent, or SCR_PRACTICE.
- * \param[in]     is_super Non-zero for the super league.
- *
- * \return                 Zero if the player wants to leave.
+ * \param[in] screen  Picture.
+ * \param[in] palette Offset of its palette in the data.
  */
-static int choose_track(scrstate_t *state,
-                        int        *track,
-                        int         opponent,
-                        int         is_super)
+static void change(const u32 *screen, int palette)
+{
+  if (palette != shown_palette)
+  {
+    while (scr_fade(colours, palette, 1))
+    {
+      show(last);
+      SDL_Delay(FADE_TIME);
+    }
+    while (scr_fade(colours, palette, 0))
+    {
+      show(screen);
+      SDL_Delay(FADE_TIME);
+    }
+    shown_palette = palette;
+  }
+  show(screen);
+  SDL_memcpy(last, screen, sizeof(last));
+}
+
+/**
+ * Show the track before a race
+ *
+ * The player can turn it.
+ */
+static void preview(scrstate_t *state)
 {
   int  side;   /* side from which the track is seen */
   u32 *screen; /* picture to draw in */
-  int  key;    /* scancode */
+  int  key;    /* keycode */
 
   side   = 0;
   screen = pictures[scr_shown_screen(state)];
-  for (;;)
+  scr_prepare_track(state);
+  do
   {
-    scr_set_race(state, *track, opponent, is_super);
-    scr_prepare_track(state);
     scr_draw_preview(state, screen, side);
-    show(screen, SCR_PREVIEW_PALETTE);
+    change(screen, SCR_PREVIEW_PALETTE);
     key = wait_for_key();
-    if (key == SDL_SCANCODE_ESCAPE)
-      return 0;
-    if (key == SDL_SCANCODE_SPACE)
-      return 1;
-    if (key == SDL_SCANCODE_LEFT)
+    if (key == SDLK_LEFT)
       side = (side + 1) & 3;
-    if (key == SDL_SCANCODE_RIGHT)
+    if (key == SDLK_RIGHT)
       side = (side - 1) & 3;
-    if (key == SDL_SCANCODE_UP)
-      *track = (*track + 1) % SCR_TRACKS;
-    if (key == SDL_SCANCODE_DOWN)
-      *track = (*track + SCR_TRACKS - 1) % SCR_TRACKS;
-  }
+  } while (key != SDLK_SPACE && key != SDLK_RETURN);
 }
 
 /**
@@ -235,12 +251,12 @@ static void race(scrstate_t *state)
 {
   Uint64 shown_at; /* time of the last picture */
   int    ticks;    /* steps to take */
-  int    key;      /* scancode */
+  int    key;      /* keycode */
   int    i;        /* step */
   int    is_over;  /* whether the race has ended */
 
   scr_start_race(state);
-  show(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
+  change(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
   shown_at = SDL_GetTicks();
   do
   {
@@ -249,13 +265,13 @@ static void race(scrstate_t *state)
     shown_at += ticks * TICK;
     ticks     = SDL_min(ticks, MOST_TICKS);
     key       = key_pressed();
-    if (key == SDL_SCANCODE_ESCAPE)
+    if (key == SDLK_ESCAPE)
       break;
-    if (key == SDL_SCANCODE_P)
+    if (SDL_tolower(key) == SDLK_P)
     {
       scr_show_pause(state);
-      show(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
-      while (wait_for_key() != SDL_SCANCODE_P)
+      change(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
+      while (SDL_tolower(wait_for_key()) != SDLK_P)
         ;
       shown_at = SDL_GetTicks();
     }
@@ -263,51 +279,153 @@ static void race(scrstate_t *state)
       scr_race_tick(state);
     scr_set_controls(state, controls());
     is_over = scr_race_picture(state, ticks);
-    show(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
+    change(pictures[scr_shown_screen(state)], SCR_RACE_PALETTE);
     if (is_over)
-      while ((key = wait_for_key()) != SDL_SCANCODE_SPACE &&
-             key != SDL_SCANCODE_ESCAPE)
+      while ((key = wait_for_key()) != SDLK_SPACE && key != SDLK_ESCAPE)
         ;
   } while (!is_over);
   scr_end_race(state);
 }
 
 /**
- * Start the game and run races until the player leaves
+ * Load or save a file
+ *
+ * Loading needs a file of exactly the right size.
+ *
+ * \param[in]     name      Name within the folder, without its ending.
+ * \param[in]     ending    Ending.
+ * \param[in]     is_saving Non-zero to save.
+ * \param[in,out] block     Bytes of the file.
+ * \param[in]     size      Number of them.
+ *
+ * \return                  Non-zero if it worked.
+ */
+static int transfer(
+    const char *name, const char *ending, int is_saving, u8 *block, size_t size)
+{
+  char   path[PATH_SIZE]; /* name of the file */
+  void  *bytes;           /* what is in it */
+  size_t length;          /* number of them */
+  int    is_good;         /* the file has the right size */
+
+  if (!folder ||
+      SDL_snprintf(path, PATH_SIZE, "%s%s%s", folder, name, ending) >=
+          PATH_SIZE)
+    return 0;
+  if (is_saving)
+    return SDL_SaveFile(path, block, size);
+  bytes   = SDL_LoadFile(path, &length);
+  is_good = bytes && length == size;
+  if (is_good)
+    SDL_memcpy(block, bytes, size);
+  SDL_free(bytes);
+  return is_good;
+}
+
+/**
+ * Load or save the league with the name that the player typed
+ *
+ * The game checks what is in the file.
+ *
+ * \param[in] is_saving Non-zero to save.
+ *
+ * \return              Event for the menus.
+ */
+static int transfer_league(scrstate_t *state, int is_saving)
+{
+  u8  block[SCR_SAVE_SIZE]; /* the file */
+  int is_good;              /* it worked */
+
+  if (is_saving)
+    scr_save(state, block);
+  is_good = transfer(
+      scr_menu_file_name(state), ".league", is_saving, block, sizeof(block));
+  if (is_good && !is_saving)
+    is_good = scr_load(state, block);
+  return is_good ? SCR_MENU_DONE : SCR_MENU_FAILED;
+}
+
+/**
+ * Wait for what the player does in the menus
+ *
+ * Characters pass as they are. Other keys become events or nothing.
+ *
+ * \return Event for the menus.
+ */
+static int menu_event(void)
+{
+  int key; /* keycode */
+
+  key = wait_for_key();
+  switch (key)
+  {
+  case SDLK_UP:
+    return SCR_MENU_UP;
+  case SDLK_DOWN:
+    return SCR_MENU_DOWN;
+  case SDLK_KP_ENTER:
+    return SCR_MENU_RETURN;
+  }
+  return key < 0x80 ? key : 0;
+}
+
+/**
+ * Do what the menus ask, until the player closes the window
+ *
+ * Does not return.
+ */
+static void run(scrstate_t *state)
+{
+  u8  records[SCR_RECORDS_SIZE]; /* file of records */
+  int answer;                    /* what the menus ask */
+
+  if (transfer("records", "", 0, records, sizeof(records)))
+    scr_load_records(state, records);
+  answer = scr_menu_start(state);
+  for (;;)
+    switch (answer)
+    {
+    case SCR_MENU_SHOW:
+    case SCR_MENU_FADE:
+      change(pictures[scr_shown_screen(state)], scr_menu_palette(state));
+      answer = SCR_MENU_WAIT;
+      break;
+    case SCR_MENU_RACE:
+      preview(state);
+      race(state);
+      answer = scr_menu(state, SCR_MENU_RACED);
+      scr_save_records(state, records);
+      if (!transfer("records", "", 1, records, sizeof(records)))
+        SDL_Log("Cannot save the records: %s", SDL_GetError());
+      break;
+    case SCR_MENU_LOAD:
+    case SCR_MENU_SAVE:
+      answer = scr_menu(state, transfer_league(state, answer == SCR_MENU_SAVE));
+      break;
+    default:
+      answer = scr_menu(state, menu_event());
+      break;
+    }
+}
+
+/**
+ * Start the game
  *
  * Opens the window and loads the data.
  *
- * \param[in] argc Number of arguments.
- * \param[in] argv Arguments.
+ * \param[in] argc Number of arguments, not used.
+ * \param[in] argv Arguments, not used.
  *
  * \return         Exit status.
  */
 int main(int argc, char **argv)
 {
-  int         is_practice; /* whether to race without an opponent */
-  int         is_super;    /* whether to race in the super league */
-  int         i;           /* argument */
-  size_t      size;        /* size of the data */
-  scrstate_t *state;       /* game state */
-  SDL_Window *window;      /* window */
-  int         track;       /* track */
-  int         opponent;    /* opponent */
-  int         is_leaving;  /* whether the player wants to leave */
+  size_t      size;   /* size of the data */
+  scrstate_t *state;  /* game state */
+  SDL_Window *window; /* window */
 
-  is_practice = is_super = 0;
-  for (i = 1; i < argc; i++)
-  {
-    if (!SDL_strcmp(argv[i], "practice"))
-      is_practice = 1;
-    else if (!SDL_strcmp(argv[i], "super"))
-      is_super = 1;
-    else
-    {
-      SDL_Log("Usage: %s [practice] [super]", argv[0]);
-      return 2;
-    }
-  }
-
+  (void)argc;
+  (void)argv;
   if (!SDL_Init(SDL_INIT_VIDEO))
     fail("Cannot start SDL");
   data = SDL_LoadFile(DATA_FILE, &size);
@@ -337,16 +455,7 @@ int main(int argc, char **argv)
   if (!texture)
     fail("Cannot make a texture");
   SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
-  track = 0;
-  do
-  {
-    opponent   = is_practice ? SCR_PRACTICE : SDL_rand(SCR_OPPONENTS);
-    is_leaving = !choose_track(state, &track, opponent, is_super);
-    if (!is_leaving)
-      race(state);
-  } while (!is_leaving);
-  scr_destroy(state);
-  SDL_free(data);
-  SDL_Quit();
+  folder = SDL_GetPrefPath("", "StuntCarRacer");
+  run(state);
   return 0;
 }

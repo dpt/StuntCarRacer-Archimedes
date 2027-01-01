@@ -24,6 +24,7 @@
 
 #include "StuntCarRacer/StuntCarRacer.h"
 
+#include "StuntCarRacer/Engine/League.h"
 #include "StuntCarRacer/Engine/Maths.h"
 #include "StuntCarRacer/Engine/Picture.h"
 #include "StuntCarRacer/Engine/State.h"
@@ -31,9 +32,7 @@
 
 /* ----------------------------------------------------------------------- */
 
-#define FIRST_HOLE   10   /* hole_rendering_position with no damage */
-#define SUPER_LEAGUE 11   /* current_player_context */
-#define RACE         0x80 /* selected_track_in_division, against an opponent */
+#define RACE 0x80 /* selected_track_in_division, against an opponent */
 
 /* ----------------------------------------------------------------------- */
 
@@ -65,6 +64,7 @@ scrstate_t *scr_create(const u8 *data, u32 seed, u32 *screen0, u32 *screen1)
     load_graphics();
   }
   init_game(state);
+  clear_records(state);
   state->screen[0]               = screen0;
   state->screen[1]               = screen1;
   state->hole_rendering_position = FIRST_HOLE;

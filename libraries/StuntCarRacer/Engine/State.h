@@ -91,6 +91,7 @@
   X(B, max_segment_index_doubled,          0x0d45a, 1) \
   X(B, track_direction_multiplier,         0x0d45d, 1) \
   X(B, rendering_loop_index,               0x0d460, 1) \
+  X(B, shown_division,                     0x0d45f, 1) /* displayTrackID */ \
   X(B, boost_active_flag,                  0x0d462, 1) \
   X(B, wheel_out_of_lateral_bounds_flag,   0x0d465, 1) \
   X(B, flame_animation_frame,              0x0d469, 1) \
@@ -135,6 +136,7 @@
   X(B, display_flags,                      0x0d4b1, 1) \
   X(B, race_winner_bits,                   0x0d4b2, 1) \
   X(B, race_outcome_flags,                 0x0d4b4, 1) \
+  X(B, current_division,                   0x0e2ce, 1) /* 0 is division 4 */ \
   X(B, saved_hole_rendering_position,      0x0d4b5, 1) \
   X(B, target_damage_level,                0x0d4b6, 1) \
   /* set when the opponent is behind */ \
@@ -269,6 +271,10 @@
   X(B, selected_track_in_division,         0x0e322, 1) \
   X(B, best_lap_record_holder,             0x0e323, 1) \
   X(B, best_race_record_holder,            0x0e324, 1) \
+  X(B, race_winner,                        0x0e325, 1) /* lbB00E325 */ \
+  X(B, fastest_driver,                     0x0e326, 1) /* lbB00E326 */ \
+  X(B, player1_id,                         0x0e327, 1) \
+  X(B, player2_id,                         0x0e328, 1) \
   X(B, opponent_id,                        0x0e329, 1) \
   X(B, track_metadata_buffer,              0x0e32a, 4) \
   X(B, obstacle_count,                     0x0e32e, 1) \
@@ -278,8 +284,14 @@
   X(B, current_race_number,                0x0e335, 1) \
   X(B, game_message_mode,                  0x4ff5a, 1) \
   X(B, game_message_index,                 0x4ff5b, 1) \
+  X(B, race_series_counter,                0x49567, 1) \
   X(B, additional_player_count,            0x50476, 1) \
+  X(B, remaining_races,                    0x50477, 1) \
+  X(B, race_count,                         0x50478, 1) \
   X(B, current_player_id,                  0x50479, 1) \
+  X(B, race_series_progress,               0x5047b, 1) \
+  X(B, selected_division,                  0x5047c, 1) \
+  X(B, car_rotation,                       0x5047e, 1) /* lbB05047E */ \
   X(B, creaking_sound_cooldown_timer,      0x52fdb, 1) \
   X(B, impact_sound_cooldown_timer,        0x539b6, 1) \
   X(B, grind_sound_cooldown_timer,         0x539b7, 1) \
@@ -321,8 +333,17 @@
   /* lapTimeSubseconds */ \
   X(B, lap_hundredths,                     0x0e238, 24) \
   X(B, segment_visibility_data,            0x0e252, 100) \
+  X(B, league_standings,                   0x0e2c2, 12) \
+  X(B, ai_skill_levels,                    0x0e2d2, 12) \
+  X(B, race_wins,                          0x0e2de, 12) /* playerRaceWins */ \
+  /* playerSecondPlaceFinishes, which counts something else */ \
+  X(B, fastest_laps,                       0x0e2ea, 12) \
+  X(B, races_driven,                       0x0e2f6, 12) \
+  X(B, ranking_scores,                     0x0e302, 12) \
+  X(B, sorted_standings,                   0x0e30e, 12) \
   X(B, player_hole_positions,              0x0e336, 12) \
   X(B, player_names,                       0x105ab, 192) \
+  X(B, driver_cars,                        0x4aa40, 2) /* lbW04AA40 */ \
   /* in menuTextStrings */ \
   X(B, lap_record_name,                    0x50548, 12) \
   /* in menuTextStrings */ \
@@ -409,6 +430,39 @@ typedef struct waiting_part
 #define DRAWBRIDGE_BYTES   0x48
 #define DRAWBRIDGE_MARGIN  0x100 /* the original's index can go past them */
 
+#define DRIVERS      12  /* the last is the player */
+#define NAME_SIZE    16  /* of which 13 are shown */
+#define RECORDS_SIZE 256 /* 16 tracks: name, minutes, seconds, hundredths */
+
+/**
+ * What a season starts with, kept so that it can be driven again.
+ */
+typedef struct season
+{
+  int is_kept;            /* bufferEncodedFlag */
+  int standings[DRIVERS]; /* league_standings */
+  int division;           /* current_division */
+  int hole_position;      /* hole_rendering_position */
+  int context;            /* current_player_context */
+} season_t;
+
+#define TYPED_SIZE 12 /* most characters that the player can type */
+
+/**
+ * Where the player is in the menus.
+ */
+typedef struct menu
+{
+  int  page;                   /* see Menu.c */
+  int  selected;               /* line of a menu */
+  int  is_several;             /* not just one player */
+  int  is_saving;              /* the file page is for saving */
+  int  is_promoted;            /* the player goes up at the season's end */
+  int  typed;                  /* characters in the name */
+  char name[TYPED_SIZE + 1];   /* what the player has typed */
+  int  palette;                /* offset in the game data, 0 after a race */
+} menu_t;
+
 /**
  * What Scene.c keeps while it makes the lines. Only for use inside it.
  */
@@ -460,6 +514,11 @@ struct scrstate
   int            infinite_boost;   /* set by the front end */
   u32           *screen[2];        /* set by the host: two pictures, or one
                                     * twice */
+  u8             lap_records[RECORDS_SIZE];  /* lapRecordTable */
+  u8             race_records[RECORDS_SIZE]; /* raceRecordTable */
+  season_t       season;           /* as it was at its start */
+  menu_t         menu;
+
   int            square_x;         /* the segment's square, relative to the */
   int            square_z;         /* car's */
 

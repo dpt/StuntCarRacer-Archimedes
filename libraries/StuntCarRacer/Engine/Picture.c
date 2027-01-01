@@ -31,7 +31,12 @@
 #define PARAMETERS  0x5ba6c /* graphicsRenderingParameters */
 #define FONT        0x11782 /* primaryFontBitmapData, from the space */
 
-#define CHARACTERS 96
+#define SMALL_FONT 0x18bc2
+
+#define CHARACTERS  96
+#define IMAGE_ROW   160   /* bytes, when not packed */
+#define SMALL_WIDTH 6     /* of a small character */
+#define SMALL_ROW   0xf00 /* from 32 small characters to the next 32 */
 
 #define GRAPHICS            0x34
 #define FIRST_OF_BACKGROUND 0x0a /* these five come from the background */
@@ -133,6 +138,75 @@ static int word_of(const u8 *p)
 }
 
 /**
+ * Draw part of an image that is not packed
+ *
+ * Each row of such an image has a word for each of the four planes in turn,
+ * then the same for the next 16 pixels.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     x      Left of the part on the screen, a multiple of 8.
+ * \param[in]     y      Top of the part on the screen.
+ * \param[in]     data   First word of the part in the image.
+ * \param[in]     groups Width in groups of 16 pixels.
+ * \param[in]     rows   Height in rows.
+ */
+void draw_image(u32 *screen, int x, int y, const u8 *data, int groups, int rows)
+{
+  u32 *to;     /* next word of the screen */
+  int  i;      /* group of pixels */
+  int  plane;  /* bit plane */
+  u32  pixels; /* first eight pixels of the group */
+  u32  rest;   /* other eight */
+
+  to = screen + y * ROW_WORDS + (x >> 3);
+  for (; rows > 0; rows--)
+  {
+    for (i = 0; i < groups; i++)
+    {
+      pixels = rest = 0;
+      for (plane = 0; plane < 4; plane++, data += 2)
+      {
+        pixels |= spread[data[0]] << plane;
+        rest   |= spread[data[1]] << plane;
+      }
+      *to++ = pixels;
+      *to++ = rest;
+    }
+    data += IMAGE_ROW - groups * 8;
+    to   += ROW_WORDS - groups * 2;
+  }
+}
+
+/**
+ * Colour what is round a shape
+ *
+ * The pixels inside the shape stay as they are.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     x      Left of the part on the screen, a multiple of 8.
+ * \param[in]     y      Top of the part on the screen.
+ * \param[in]     shape  Bits, which are 1 inside the shape.
+ * \param[in]     bytes  Width in groups of 8 pixels.
+ * \param[in]     rows   Height in rows.
+ * \param[in]     colour Colour, 0 to 15.
+ */
+void colour_round(
+    u32 *screen, int x, int y, const u8 *shape, int bytes, int rows, int colour)
+{
+  u32 *to;   /* row of the screen */
+  int  i;    /* byte of the shape */
+  u32  mask; /* pixels to keep */
+
+  to = screen + y * ROW_WORDS + (x >> 3);
+  for (; rows > 0; rows--, to += ROW_WORDS)
+    for (i = 0; i < bytes; i++)
+    {
+      mask  = spread[*shape++] * 15;
+      to[i] = (to[i] & mask) | (ALL(colour) & ~mask);
+    }
+}
+
+/**
  * Load the font
  *
  * Copies the characters, with the three that the original also changes when it
@@ -161,23 +235,13 @@ static void load_font(void)
  */
 void load_graphics(void)
 {
-  const u8  *p;     /* next word of the sheet, then of the parameters */
-  int        i;     /* word of the sheet, then graphic */
-  int        plane; /* bit plane */
-  graphic_t *it;    /* graphic to set up */
+  const u8  *p;  /* parameters */
+  int        i;  /* graphic */
+  graphic_t *it; /* graphic to set up */
 
   if (!spread[1])
     make_spread();
-  p = game_data + SHEET_IMAGE;
-  for (i = 0; i < PICTURE_HEIGHT * ROW_WORDS; i += 2)
-  {
-    sheet[i] = sheet[i + 1] = 0;
-    for (plane = 0; plane < 4; plane++, p += 2)
-    {
-      sheet[i]     |= spread[p[0]] << plane;
-      sheet[i + 1] |= spread[p[1]] << plane;
-    }
-  }
+  draw_image(sheet, 0, 0, game_data + SHEET_IMAGE, 20, PICTURE_HEIGHT);
   unpack_image(game_data + BACKGROUND_IMAGE, background);
   load_font();
   p = game_data + PARAMETERS;
@@ -404,9 +468,30 @@ void draw_sprite(u32 *screen, int number, int y)
 }
 
 /**
- * Draw a character
+ * Draw a row of a character
  *
  * Leaves what is behind the character.
+ *
+ * \param[in,out] to     Word of the screen with the leftmost pixel.
+ * \param[in]     shift  Bits to shift the pixels to the right.
+ * \param[in]     row    The row, as eight bits.
+ * \param[in]     colour Colour, 0 to 15.
+ */
+static inline void draw_bits(u32 *to, int shift, int row, int colour)
+{
+  u32 mask; /* all the bits of the pixels to change */
+
+  mask   = spread[row] * 15;
+  to[0] ^= (to[0] ^ ALL(colour)) & mask << shift;
+  mask   = mask >> 1 >> (31 - shift);
+  if (mask)
+    to[1] ^= (to[1] ^ ALL(colour)) & mask;
+}
+
+/**
+ * Draw a character
+ *
+ * The pixels round it stay as they are.
  *
  * \param[in,out] screen Screen to draw in.
  * \param[in]     x      Horizontal place on the screen.
@@ -416,23 +501,64 @@ void draw_sprite(u32 *screen, int number, int y)
  */
 void draw_character(u32 *screen, int x, int y, int c, int colour)
 {
+  const u8 *from; /* row of the character */
+  u32      *to;   /* row of the screen */
+  int       row;  /* row */
+
+  from = font[c - ' '];
+  to   = screen + y * ROW_WORDS + (x >> 3);
+  for (row = 0; row < 8; row++, to += ROW_WORDS)
+    draw_bits(to, (x & 7) * 4, *from++, colour);
+}
+
+/**
+ * Draw a small character
+ *
+ * This has the font for the names under the portraits. It has 32 characters to
+ * a row, each six pixels wide, in an image of which only plane 0 matters.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     x      Horizontal place on the screen.
+ * \param[in]     y      Vertical place on the screen.
+ * \param[in]     c      Character.
+ * \param[in]     colour Colour, 0 to 15.
+ */
+void draw_small_character(u32 *screen, int x, int y, int c, int colour)
+{
   const u8 *from;  /* row of the character */
   u32      *to;    /* row of the screen */
-  int       shift; /* bits to shift the pixels to the right */
+  int       place; /* of the character, in pixels from the left */
   int       row;   /* row */
-  u32       bits;  /* lowest bit of each pixel to change */
-  u32       mask;  /* all the bits of those pixels */
+  u32       bits;  /* 32 pixels of the font */
 
-  from  = font[c - ' '];
+  c     = (c - ' ') & 0x7f;
+  place = (c & 31) * SMALL_WIDTH;
+  from  = game_data + SMALL_FONT + (c >> 5) * SMALL_ROW + (place >> 4) * 8;
   to    = screen + y * ROW_WORDS + (x >> 3);
-  shift = (x & 7) * 4;
-  for (row = 0; row < 8; row++, to += ROW_WORDS)
+  for (row = 0; row < 8; row++, from += IMAGE_ROW, to += ROW_WORDS)
   {
-    bits   = spread[*from++];
-    mask   = (bits << 4) - bits;
-    to[0] ^= (to[0] ^ ALL(colour)) & mask << shift;
-    mask   = mask >> 1 >> (31 - shift);
-    if (mask)
-      to[1] ^= (to[1] ^ ALL(colour)) & mask;
+    bits = (u32)word_of(from) << 16 | word_of(from + 8);
+    draw_bits(to, (x & 7) * 4, bits << (place & 15) >> 24 & 0xfc, colour);
   }
+}
+
+/**
+ * Draw some text
+ *
+ * Draws until the end of the text or the given length.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     x      Horizontal place on the screen.
+ * \param[in]     y      Vertical place on the screen.
+ * \param[in]     text   Text, which $FF can end.
+ * \param[in]     length Most characters to draw.
+ * \param[in]     colour Colour, 0 to 15.
+ *
+ * \return               Horizontal place after the text.
+ */
+int draw_text(u32 *screen, int x, int y, const u8 *text, int length, int colour)
+{
+  for (; length > 0 && *text != TEXT_END; length--, x += CHARACTER_WIDTH)
+    draw_character(screen, x, y, *text++, colour);
+  return x;
 }

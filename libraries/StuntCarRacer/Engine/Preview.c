@@ -32,30 +32,6 @@
 #define TEXT          0x55c54 /* leagueTextTable */
 #define THE           0x5b
 #define INSTRUCTIONS  0x2f
-#define TEXT_END      0xff
-#define CHARACTER     7
-
-/**
- * Draw some text
- *
- * Draws until the end of the text or the given length.
- *
- * \param[in,out] screen Screen to draw in.
- * \param[in]     x      Horizontal place on the screen.
- * \param[in]     y      Vertical place on the screen.
- * \param[in]     text   Text, which $FF can end.
- * \param[in]     length Most characters to draw.
- * \param[in]     colour Colour, 0 to 15.
- *
- * \return               Horizontal place after the text.
- */
-static int draw_text(
-    u32 *screen, int x, int y, const u8 *text, int length, int colour)
-{
-  for (; length > 0 && *text != TEXT_END; length--, x += CHARACTER)
-    draw_character(screen, x, y, *text++, colour);
-  return x;
-}
 
 /**
  * renderTrackPreviewSegment: Draw a square of the map
@@ -113,7 +89,7 @@ void scr_draw_preview(scrstate_t *state, u32 *screen, int side)
   int             z;    /* squares away from the camera */
 
   unpack_image(game_data + PREVIEW_IMAGE, screen);
-  x = game_data[NAME_COLUMNS + state->current_track_id] * CHARACTER;
+  x = game_data[NAME_COLUMNS + state->current_track_id] * CHARACTER_WIDTH;
   x = draw_text(screen, x, 172, game_data + TEXT + THE, NAME_LENGTH, 15);
   draw_text(screen,
             x,
@@ -121,7 +97,8 @@ void scr_draw_preview(scrstate_t *state, u32 *screen, int side)
             game_data + TRACK_NAMES + state->current_track_id * 16,
             NAME_LENGTH,
             15);
-  draw_text(screen, 3 * CHARACTER, 192, game_data + TEXT + INSTRUCTIONS, 99, 3);
+  draw_text(
+      screen, 3 * CHARACTER_WIDTH, 192, game_data + TEXT + INSTRUCTIONS, 99, 3);
 
   side                     &= 3;
   state->camera_world[X]    = camera_x[side] << 24;

@@ -39,6 +39,9 @@
 /* Offset of the race's background, which also has graphics in it. */
 #define BACKGROUND_IMAGE 0x11aa4
 
+#define CHARACTER_WIDTH 7
+#define TEXT_END        0xff
+
 /* ----------------------------------------------------------------------- */
 
 /**
@@ -48,6 +51,38 @@
  * \param[out] picture Picture.
  */
 void unpack_image(const u8 *data, u32 *picture);
+
+/**
+ * Draw part of an image that is not packed.
+ *
+ * \param[in,out] screen Picture.
+ * \param[in] x          X of the left, a multiple of 8.
+ * \param[in] y          Y of the top.
+ * \param[in] data       First word of the part in the image.
+ * \param[in] groups     Width in groups of 16 pixels.
+ * \param[in] rows       Height.
+ */
+void draw_image(
+    u32 *screen, int x, int y, const u8 *data, int groups, int rows);
+
+/**
+ * Colour what is round a shape.
+ *
+ * \param[in,out] screen Picture.
+ * \param[in] x          X of the left, a multiple of 8.
+ * \param[in] y          Y of the top.
+ * \param[in] shape      Bits, which are 1 inside the shape.
+ * \param[in] bytes      Width in groups of 8 pixels.
+ * \param[in] rows       Height.
+ * \param[in] colour     Colour.
+ */
+void colour_round(u32      *screen,
+                  int       x,
+                  int       y,
+                  const u8 *shape,
+                  int       bytes,
+                  int       rows,
+                  int       colour);
 
 /**
  * Cut the graphics out of the game's data.
@@ -142,5 +177,31 @@ void draw_sprite(u32 *screen, int number, int y);
  * \param[in] colour     Colour.
  */
 void draw_character(u32 *screen, int x, int y, int c, int colour);
+
+/**
+ * Draw a small character.
+ *
+ * \param[in,out] screen Picture.
+ * \param[in] x          X of the left.
+ * \param[in] y          Y of the top.
+ * \param[in] c          Character.
+ * \param[in] colour     Colour.
+ */
+void draw_small_character(u32 *screen, int x, int y, int c, int colour);
+
+/**
+ * Draw some text.
+ *
+ * \param[in,out] screen Picture.
+ * \param[in] x          X of the left.
+ * \param[in] y          Y of the top.
+ * \param[in] text       Text, which $FF can end.
+ * \param[in] length     Most characters to draw.
+ * \param[in] colour     Colour.
+ *
+ * \return X after the text.
+ */
+int draw_text(
+    u32 *screen, int x, int y, const u8 *text, int length, int colour);
 
 #endif /* STUNTCARRACER_PICTURE_H */
