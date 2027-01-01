@@ -50,7 +50,9 @@ Saved leagues and the track records are in `~/Library/Application Support/StuntC
 | | P | pause |
 | | Escape | give up, which loses a league race |
 
-On the Mac, close the window to leave. On the Archimedes a joystick should work too, if its driver provides `Joystick_Read`, but this is not tested.
+A joystick does as well as the cursor keys, with its button for Space. On the Mac a gamepad's left stick, direction pad and four main buttons work too. You still need the keyboard to type names, pause and give up. On the Archimedes the joystick's driver must provide `Joystick_Read`, and this is not tested.
+
+On the Mac, close the window to leave.
 
 ## Documentation
 
