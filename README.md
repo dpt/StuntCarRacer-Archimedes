@@ -53,7 +53,7 @@ Saved leagues and the track records are in `~/Library/Application Support/StuntC
 | | P | pause |
 | | Escape | give up, which loses a league race |
 
-A joystick does as well as the cursor keys, with its button for Space. On the Mac a gamepad works too. In a race its right trigger accelerates, the left one brakes or reverses, the left stick or direction pad steers and the four main buttons boost. In the menus the stick or direction pad chooses and a main button accepts. You still need the keyboard to type names, pause and give up. On the Archimedes the joystick's driver must provide `Joystick_Read`, and this is not tested.
+A joystick does as well as the cursor keys, with its button for Space. On the Mac a gamepad works too. In a race its right trigger accelerates, the left one brakes or reverses, the left stick or direction pad steers and the four main buttons boost. Its Back button (also called View, Share, Create or Minus) does as well as Escape. In the menus the stick or direction pad chooses and a main button accepts. You still need the keyboard to type names and pause. On the Archimedes the joystick's driver must provide `Joystick_Read`, and this is not tested.
 
 On the Mac, close the window to leave.
 

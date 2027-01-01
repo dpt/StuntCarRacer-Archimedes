@@ -20,7 +20,7 @@
  * Return accepts. Before a race, left and right turn the track and space
  * starts. In a race the arrow keys drive, space is boost, P pauses and Escape
  * gives up, which loses the race. A joystick or gamepad does as well, with a
- * button for space.
+ * button for space. A gamepad's Back button is Escape.
  *
  * SDL asks for sound in a thread of its own. SDL_LockAudioStream() keeps that
  * thread away while the game changes what plays.
@@ -284,7 +284,8 @@ static int read_joystick(int is_racing)
  * Find the next key pressed
  *
  * Leaves the program if the window is closed. Moving the joystick gives the
- * same keys as the arrows, and its button gives a space.
+ * same keys as the arrows, and its button gives a space. A gamepad's Back
+ * button gives Escape.
  *
  * \return Keycode, a capital if shift is down, or 0 if there is none.
  */
@@ -307,6 +308,9 @@ static int key_pressed(void)
     if (event.type == SDL_EVENT_JOYSTICK_ADDED ||
         event.type == SDL_EVENT_JOYSTICK_REMOVED)
       find_joystick();
+    if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
+        event.gbutton.button == SDL_GAMEPAD_BUTTON_BACK)
+      return SDLK_ESCAPE;
     if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
     {
       key = event.key.key;
