@@ -21,6 +21,7 @@
  * that 0 stands for a transparent pixel.
  */
 
+#include "StuntCarRacer/Engine/Fast.h"
 #include "StuntCarRacer/Engine/Picture.h"
 #include "StuntCarRacer/Engine/Scene.h"
 #include "StuntCarRacer/Engine/State.h"
@@ -41,10 +42,9 @@
 #define GRAPHICS            0x34
 #define FIRST_OF_BACKGROUND 0x0a /* these five come from the background */
 #define LAST_OF_BACKGROUND  0x0e
+#define SPRITES             12
 #define SPRITE_ROWS         15
-
-#define ALL(colour) ((colour) * 0x11111111u)
-#define CLEAR       ALL(1) /* colour 1 is transparent in a graphic */
+#define SPRITE_WORDS        2
 
 /**
  * A graphic, cut from a picture.
@@ -228,6 +228,34 @@ static void load_font(void)
 }
 
 /**
+ * Change the wheels' sprites to the colours of a race
+ *
+ * The Amiga shows them in colours of their own.
+ */
+static void recolour_sprites(void)
+{
+  static const u8 colours[] = {1, 0, 15, 12};
+
+  int  i;      /* sprite */
+  u32 *p;      /* word of the sheet */
+  int  row;    /* row of the sprite */
+  int  column; /* word in the row */
+  u32  out;    /* pixels in the new colours */
+  int  k;      /* bits to the pixel */
+
+  for (i = WHEEL_SPRITES; i < WHEEL_SPRITES + SPRITES; i++)
+    for (row = 0; row < SPRITE_ROWS; row++)
+      for (column = 0; column < SPRITE_WORDS; column++)
+      {
+        p   = sheet + (graphics[i].from - sheet) + row * ROW_WORDS + column;
+        out = 0;
+        for (k = 0; k < 32; k += 4)
+          out |= (u32)colours[(~*p >> k & 1) | (*p >> k & 4) >> 1] << k;
+        *p = out;
+      }
+}
+
+/**
  * Load the graphics
  *
  * Unpacks the sheet of graphics and the race's background, then finds each
@@ -256,6 +284,7 @@ void load_graphics(void)
     it->x     = word_of(p + 8) * 16;
     it->y     = word_of(p + 10);
   }
+  recolour_sprites();
 }
 
 /**
@@ -273,23 +302,26 @@ int graphic_rows(int number)
 }
 
 /**
- * Draw eight pixels over others
+ * Draw some columns of a graphic
  *
- * Makes a mask of the pixels which are not 0, then replaces those.
+ * Leaves out the columns that the graphic does not have.
  *
- * \param[in,out] to     Word of the screen.
- * \param[in]     pixels Pixels, exclusive-ored with CLEAR.
+ * \param[in,out] to    Place in the screen.
+ * \param[in]     from  Place in the graphic.
+ * \param[in]     first First word of each row that may show.
+ * \param[in]     last  Word after the last that may show.
+ * \param[in]     words Words in a row of the graphic.
+ * \param[in]     rows  Rows.
  */
-static inline void overlay(u32 *to, u32 pixels)
+static void overlay_part(
+    u32 *to, const u32 *from, int first, int last, int words, int rows)
 {
-  u32 mask; /* all the bits of each solid pixel */
-
-  if (pixels == 0)
-    return;
-  mask  = pixels | pixels >> 2;
-  mask  = (mask | mask >> 1) & ALL(1);
-  mask  = (mask << 4) - mask;
-  *to  ^= (*to ^ pixels ^ CLEAR) & mask;
+  if (first < 0)
+    first = 0;
+  if (last > words)
+    last = words;
+  if (first < last)
+    overlay_block(to + first, from + first, last - first, rows);
 }
 
 /**
@@ -297,9 +329,6 @@ static inline void overlay(u32 *to, u32 pixels)
  *
  * Draws the top rows of a graphic at any place, but only inside the view and
  * the two pieces below its ends where the wheels are.
- *
- * ponytail: one loop serves any x. Split off the aligned graphics if it is
- * slow.
  *
  * \param[in,out] screen Screen to draw in.
  * \param[in]     number Graphic.
@@ -314,6 +343,9 @@ void draw_graphic(u32 *screen, int number, int x, int y, int rows)
   int              words;  /* words in a row of the graphic */
   int              shift;  /* bits to shift the pixels to the right */
   u32             *to;     /* row of the screen */
+  int              left;   /* first word in the view */
+  int              right;  /* word after the last in the view */
+  int              above;  /* rows above the bottom of the view */
   u32              carry;  /* pixels shifted out of the last word */
   int              column; /* word across the view */
   int              i;      /* word in the row */
@@ -324,6 +356,20 @@ void draw_graphic(u32 *screen, int number, int x, int y, int rows)
   words = it->words;
   shift = (x & 7) * 4;
   to    = screen + y * ROW_WORDS + (x >> 3);
+  if (shift == 0)
+  {
+    left  = VIEW_X / 8 - (x >> 3);
+    right = left + VIEW_WIDTH / 8;
+    above = VIEW_Y + VIEW_HEIGHT - y;
+    above = above < 0 ? 0 : above > rows ? rows : above;
+    overlay_part(to, from, left, right, words, above);
+    to   += above * ROW_WORDS;
+    from += above * ROW_WORDS;
+    rows -= above;
+    overlay_part(to, from, left, left + WHEEL_WIDTH / 8, words, rows);
+    overlay_part(to, from, right - WHEEL_WIDTH / 8, right, words, rows);
+    return;
+  }
   for (; rows > 0; rows--, y++, from += ROW_WORDS, to += ROW_WORDS)
   {
     carry  = 0;
@@ -445,26 +491,13 @@ void fill_box(u32 *screen, int x, int y, int width, int height, int colour)
  */
 void draw_sprite(u32 *screen, int number, int y)
 {
-  static const u8 colours[] = {1, 0, 15, 12};
-  const u32      *from;   /* row of the graphic */
-  u32            *to;     /* row of the screen */
-  int             row;    /* row */
-  int             i;      /* word in the row */
-  u32             pixels; /* pixels of the graphic */
-  u32             out;    /* the same pixels in the race's colours */
-  int             k;      /* bits to the pixel */
+  const graphic_t *it; /* graphic */
 
-  from = graphics[number].from;
-  to   = screen + y * ROW_WORDS + (graphics[number].x >> 3);
-  for (row = 0; row < SPRITE_ROWS; row++, from += ROW_WORDS, to += ROW_WORDS)
-    for (i = 0; i < 2; i++)
-    {
-      pixels = from[i];
-      out    = 0;
-      for (k = 0; k < 32; k += 4)
-        out |= (u32)colours[(~pixels >> k & 1) | (pixels >> k & 4) >> 1] << k;
-      overlay(to + i, out ^ CLEAR);
-    }
+  it = &graphics[number];
+  overlay_block(screen + y * ROW_WORDS + (it->x >> 3),
+                it->from,
+                SPRITE_WORDS,
+                SPRITE_ROWS);
 }
 
 /**

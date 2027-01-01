@@ -412,7 +412,7 @@ typedef struct waiting_part
   int        y;       /* row, counted from 1 */
   int        left;    /* place in the ring */
   int        right;   /* place in the ring */
-  const s16 *right_x; /* next x on the right side */
+  const int *right_x; /* next x on the right side */
 } waiting_part_t;
 
 #define FIRST_PREVIEW_SECTION 3    /* minimumRenderQueueOffset / 32 */
@@ -534,7 +534,7 @@ struct scrstate
 
   u32            opponent_lines[OPPONENT_LINES];
   road_section_t sections[MAX_SECTIONS];
-  s16            line_buffer[LINE_WORDS + LINE_MARGIN];
+  int            line_buffer[LINE_WORDS + LINE_MARGIN];
 
   /* The road in the distance, made by build_far_points() */
   s16            far_points[FAR_WORDS];      /* segmentGeometryData */

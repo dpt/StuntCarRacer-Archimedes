@@ -17,9 +17,9 @@ compile() {
     Tests/$(cap $t).c "$@" ${cpu:+$cpu $core} -lz 2>&1 | grep -v 'ld: warning' || true
 }
 compile maths build/m68k/cpu.o $E/Maths.c &
-compile races build/m68k-hook/cpu.o $E/Race.c $E/Scene.c $E/Paint.c $E/Picture.c $E/Cockpit.c $E/Opponent.c $E/Position.c $E/Input.c $E/Physics.c $E/Track.c $E/Maths.c &
+compile races build/m68k-hook/cpu.o $E/Race.c $E/Scene.c $E/Paint.c $E/Fast.c $E/Picture.c $E/Cockpit.c $E/Opponent.c $E/Position.c $E/Input.c $E/Physics.c $E/Track.c $E/Maths.c &
 compile track build/m68k/cpu.o $E/Track.c $E/Maths.c &
-compile panel build/m68k/cpu.o $E/Panel.c $E/Picture.c $E/Race.c $E/Input.c $E/Opponent.c $E/Position.c $E/Physics.c $E/Track.c $E/Maths.c &
+compile panel build/m68k/cpu.o $E/Panel.c $E/Fast.c $E/Picture.c $E/Race.c $E/Input.c $E/Opponent.c $E/Position.c $E/Physics.c $E/Track.c $E/Maths.c &
 compile preview build/m68k/cpu.o $E/*.c &
 compile league build/m68k/cpu.o $E/*.c &
 compile screens build/m68k/cpu.o $E/*.c &

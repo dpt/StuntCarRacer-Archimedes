@@ -39,6 +39,9 @@
 /* Offset of the race's background, which also has graphics in it. */
 #define BACKGROUND_IMAGE 0x11aa4
 
+/* First of the graphics that are hardware sprites on the Amiga. */
+#define WHEEL_SPRITES 0x25
+
 #define CHARACTER_WIDTH 7
 #define TEXT_END        0xff
 

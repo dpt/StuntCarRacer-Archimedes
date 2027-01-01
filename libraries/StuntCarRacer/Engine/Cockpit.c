@@ -43,7 +43,6 @@
 #define RIGHT_TOP     0x0e
 #define CHAINS        0x13 /* two links on the left, two on the right */
 #define FIRST_DUST    0x1d
-#define WHEEL_SPRITES 0x25
 #define HIGH_WHEEL    0x7e /* above this, a wheel has another sprite */
 
 #define PARTICLES    32

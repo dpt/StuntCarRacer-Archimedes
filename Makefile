@@ -6,7 +6,8 @@ CFLAGS  = -std=gnu99 -O2 -Wall -mcpu=arm2 -marm -mno-thumb-interwork \
           -fno-asynchronous-unwind-tables -Iapps/riscos -Iapps/riscos/include \
           -Iinclude -Ilibraries
 
-ENGINE  = $(wildcard libraries/StuntCarRacer/Engine/*.c)
+# Fast.s takes the place of Fast.c.
+ENGINE  = $(filter-out %/Fast.c,$(wildcard libraries/StuntCarRacer/Engine/*.c))
 HEADERS = $(wildcard include/StuntCarRacer/*.h apps/riscos/*.h \
             apps/riscos/include/*.h libraries/StuntCarRacer/Engine/*.h)
 OBJECTS = $(patsubst %.c,build/riscos/%.o,$(notdir $(ENGINE))) \
@@ -22,6 +23,8 @@ build:
 
 build/crt0.o: apps/riscos/crt0.s | build
 	$(CROSS)as -mcpu=arm2 -o $@ $<
+build/fast.o: apps/riscos/Fast.s | build
+	$(CROSS)as -mcpu=arm2 -o $@ $<
 build/runtime.o: apps/riscos/runtime.c | build
 	$(CROSS)gcc $(CFLAGS) -c -o $@ $<
 build/spike.o: apps/riscos/Spike.c apps/riscos/swi.h | build
@@ -35,17 +38,34 @@ build/riscos/%.o: libraries/StuntCarRacer/Engine/%.c $(HEADERS) | build/riscos
 	$(CROSS)gcc $(CFLAGS) -c -o $@ $<
 build/riscos/host-%.o: apps/riscos/%.c $(HEADERS) | build/riscos
 	$(CROSS)gcc $(CFLAGS) -c -o $@ $<
-build/StuntCar.elf: build/crt0.o $(OBJECTS) build/runtime.o \
+build/StuntCar.elf: build/crt0.o $(OBJECTS) build/runtime.o build/fast.o \
     apps/riscos/absolute.ld
 	$(CROSS)ld -T apps/riscos/absolute.ld -o $@ $(filter %.o,$^)
 $(APP)/!RunImage,ff8: build/StuntCar.elf | $(APP)
 	$(CROSS)objcopy -O binary $< '$@'
+
+# The files where most of the time goes.
+build/riscos/Maths.o build/riscos/Paint.o build/riscos/Physics.o \
+build/riscos/Position.o build/riscos/Scene.o: CFLAGS += -O3
+
+# Time the game and check its pictures: see Tests/Bench.c.
+bench: build/Bench,ff8
+build/riscos/test-Bench.o: Tests/Bench.c $(HEADERS) | build/riscos
+	$(CROSS)gcc $(CFLAGS) -c -o $@ $<
+build/Bench.elf: build/crt0.o $(filter-out build/riscos/host-%,$(OBJECTS)) \
+    build/riscos/test-Bench.o build/runtime.o build/fast.o \
+    apps/riscos/absolute.ld
+	$(CROSS)ld -T apps/riscos/absolute.ld -o $@ $(filter %.o,$^)
+build/Bench,ff8: build/Bench.elf
+	$(CROSS)objcopy -O binary $< '$@'
+
 $(APP)/!Run,feb: apps/riscos/!Run | $(APP)
 	cp $< '$@'
 $(APP)/Data,ffd: data/game.decrypted | $(APP)
 	cp $< '$@'
 
-build/%.elf: build/crt0.o build/%.o build/runtime.o apps/riscos/absolute.ld
+build/%.elf: build/crt0.o build/%.o build/runtime.o build/fast.o \
+    apps/riscos/absolute.ld
 	$(CROSS)ld -T apps/riscos/absolute.ld -o $@ $(filter %.o,$^)
 
 build/Spike,ff8: build/spike.elf
@@ -56,5 +76,5 @@ build/SpikeAuto,ff8: build/spikeauto.elf
 clean:
 	rm -rf build
 
-.PHONY: all app clean
+.PHONY: all app bench clean
 .SECONDARY:

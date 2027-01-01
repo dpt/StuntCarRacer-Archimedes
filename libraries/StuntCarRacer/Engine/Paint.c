@@ -19,6 +19,7 @@
 
 #include "StuntCarRacer/Engine/Maths.h"
 #include "StuntCarRacer/Engine/Paint.h"
+#include "StuntCarRacer/Engine/Fast.h"
 #include "StuntCarRacer/Engine/Picture.h"
 #include "StuntCarRacer/Engine/Scene.h"
 #include "StuntCarRacer/Engine/State.h"
@@ -47,40 +48,6 @@ static void set_colour(scrstate_t *state, int colour)
 }
 
 /**
- * Fill part of a row
- *
- * Fills from left up to, but not including, right.
- *
- * \param[in] row   Start of the row.
- * \param[in] left  First pixel.
- * \param[in] right Pixel after the last.
- */
-static void span(scrstate_t *state, u32 *row, int left, int right)
-{
-  u32  colour; /* colour, in every pixel */
-  u32 *p;      /* word */
-  u32 *end;    /* word with the right end */
-  u32  first;  /* mask of the pixels from the left end on */
-  u32  last;   /* mask of the pixels before the right end */
-
-  colour = state->paint.colour;
-  p      = row + (left >> 3);
-  end    = row + (right >> 3);
-  first  = ~0u << (left & 7) * 4;
-  last   = (1u << (right & 7) * 4) - 1;
-  if (p == end)
-  {
-    *p ^= (*p ^ colour) & first & last;
-    return;
-  }
-  *p ^= (*p ^ colour) & first;
-  while (++p < end)
-    *p = colour;
-  if (last)
-    *p ^= (*p ^ colour) & last;
-}
-
-/**
  * Fill whole rows
  *
  * Fills the full width of the view.
@@ -91,7 +58,10 @@ static void span(scrstate_t *state, u32 *row, int left, int right)
 static void fill_rows(scrstate_t *state, int from, int to)
 {
   for (; from < to; from++)
-    span(state, state->paint.view + from * ROW_WORDS, 0, VIEW_WIDTH);
+    fill_span(state->paint.view + from * ROW_WORDS,
+              0,
+              VIEW_WIDTH,
+              state->paint.colour);
 }
 
 /* ----------------------------------------------------------------------- */
@@ -109,26 +79,33 @@ static void fill_rows(scrstate_t *state, int from, int to)
  * \param[in] spare      Number of lines that may follow.
  */
 static void fill_between(scrstate_t *state,
-                         const s16  *left,
-                         const s16  *next_left,
-                         const s16  *next_right,
-                         const s16  *right,
+                         const int  *left,
+                         const int  *next_left,
+                         const int  *next_right,
+                         const int  *right,
                          int         spare)
 {
-  int  y;   /* row, counted from 1 */
-  u32 *row; /* start of the row */
-  int  x1;  /* left end */
-  int  x2;  /* right end */
+  int        y;        /* row, counted from 1 */
+  const int *sides[2]; /* next x on the left and right sides */
+  u32       *row;      /* start of the row */
+  int        done;     /* rows filled */
+  int        x1;       /* left end */
+  int        x2;       /* right end */
 
   y = *left;
   if (*right != y || y <= 0)
     return;
-  left  += 4;
-  right += 4;
-  row    = state->paint.view + (y - 1) * ROW_WORDS;
+  sides[0] = left + 4;
+  sides[1] = right + 4;
+  row      = state->paint.view + (y - 1) * ROW_WORDS;
   for (; y > 0; y--, row -= ROW_WORDS)
   {
-    while ((x1 = *left++) < 0)
+    done  = fill_sides(row, sides, y, state->paint.colour);
+    y    -= done;
+    row  -= done * ROW_WORDS;
+    if (y <= 0)
+      return;
+    while ((x1 = *sides[0]++) < 0)
     {
       if (--spare < 0)
         return;
@@ -136,9 +113,9 @@ static void fill_between(scrstate_t *state,
       next_left = next_right;
       if (*left != y)
         return;
-      left += 4;
+      sides[0] = left + 4;
     }
-    while ((x2 = *right++) < 0)
+    while ((x2 = *sides[1]++) < 0)
     {
       if (--spare < 0)
         return;
@@ -146,10 +123,10 @@ static void fill_between(scrstate_t *state,
       next_right = next_left;
       if (*right != y)
         return;
-      right += 4;
+      sides[1] = right + 4;
     }
     if (x2 > x1)
-      span(state, row, x1, x2);
+      fill_span(row, x1, x2, state->paint.colour);
     else if (x2 < x1 && state->paint.is_car)
       return;
   }
@@ -165,9 +142,9 @@ static void fill_between(scrstate_t *state,
  * \param[in] c Third side.
  */
 static void fill_triangle(scrstate_t *state,
-                          const s16  *a,
-                          const s16  *b,
-                          const s16  *c)
+                          const int  *a,
+                          const int  *b,
+                          const int  *c)
 {
   if (*a == *c)
     fill_between(state, a, b, b, c, 1);
@@ -188,7 +165,7 @@ static void fill_triangle(scrstate_t *state,
  * \param[in] d Fourth side.
  */
 static void fill_quad(
-    scrstate_t *state, const s16 *a, const s16 *b, const s16 *c, const s16 *d)
+    scrstate_t *state, const int *a, const int *b, const int *c, const int *d)
 {
   if (*a == *d ? *c == *b && *a < *c : *c == *b)
     fill_between(state, c, d, a, b, 2);
@@ -244,7 +221,7 @@ static void quad(scrstate_t *state, u32 a, u32 b, u32 c, u32 d, int colour)
 static void find_bottoms(scrstate_t *state, int first_flag)
 {
   int        rising; /* whether the last side went up */
-  const s16 *line;   /* side */
+  const int *line;   /* side */
   int        next;   /* place of the next side in the ring */
   int        low;    /* lower y of the last side */
   int        high;   /* upper y of the last side */
@@ -356,29 +333,29 @@ static bottom_t next_bottom(scrstate_t *state, int left, int right)
  */
 static void fill_ring(scrstate_t *state, int first_flag)
 {
-  bottom_t   now;     /* sides being followed */
-  const s16 *left_x;  /* next x on the left side */
-  const s16 *right_x; /* next x on the right side */
-  int        y;       /* row, counted from 1 */
-  bottom_t   split;   /* place where the shape divides next */
-  int        depth;   /* number of parts that wait */
-  u32       *row;     /* start of the row */
-  int        x1;      /* left end */
-  int        x2;      /* right end */
+  bottom_t   now;      /* sides being followed */
+  const int *sides[2]; /* next x on the left and right sides */
+  int        done;     /* rows filled */
+  int        y;        /* row, counted from 1 */
+  bottom_t   split;    /* place where the shape divides next */
+  int        depth;    /* number of parts that wait */
+  u32       *row;      /* start of the row */
+  int        x1;       /* left end */
+  int        x2;       /* right end */
 
   find_bottoms(state, first_flag);
   now = next_bottom(state, state->paint.ring_start, state->paint.ring_end - 1);
   if (now.y < 0)
     return;
-  left_x  = LINE_AT(state, state->paint.ring[now.left]);
-  right_x = LINE_AT(state, state->paint.ring[now.right]);
-  y       = *left_x;
-  if (*right_x != y || y < 1 || y > VIEW_HEIGHT)
+  sides[0] = LINE_AT(state, state->paint.ring[now.left]);
+  sides[1] = LINE_AT(state, state->paint.ring[now.right]);
+  y        = *sides[0];
+  if (*sides[1] != y || y < 1 || y > VIEW_HEIGHT)
     return;
-  left_x  += 4;
-  right_x += 4;
-  split    = next_bottom(state, now.left, now.right);
-  depth    = 0;
+  sides[0] += 4;
+  sides[1] += 4;
+  split     = next_bottom(state, now.left, now.right);
+  depth     = 0;
   for (;;)
   {
     while (y == split.y)
@@ -386,38 +363,46 @@ static void fill_ring(scrstate_t *state, int first_flag)
       state->paint.waiting[depth].y         = y;
       state->paint.waiting[depth].left      = split.left;
       state->paint.waiting[depth].right     = now.right;
-      state->paint.waiting[depth++].right_x = right_x;
+      state->paint.waiting[depth++].right_x = sides[1];
       now.right                             = split.right;
-      right_x = LINE_AT(state, state->paint.ring[now.right]) + 4;
-      split   = next_bottom(state, now.left, now.right);
+      sides[1] = LINE_AT(state, state->paint.ring[now.right]) + 4;
+      split    = next_bottom(state, now.left, now.right);
     }
     row = state->paint.view + (y - 1) * ROW_WORDS;
     for (; y > 0 && y != split.y; y--, row -= ROW_WORDS)
     {
-      while ((x1 = *left_x++) < 0)
+      done  = fill_sides(row,
+                         sides,
+                         split.y > 0 && split.y < y ? y - split.y : y,
+                         state->paint.colour);
+      y    -= done;
+      row  -= done * ROW_WORDS;
+      if (y <= 0 || y == split.y)
+        break;
+      while ((x1 = *sides[0]++) < 0)
       {
         if (++now.left == state->paint.ring_end)
           now.left = state->paint.ring_start;
         if (now.left == now.right)
           goto part_done;
-        left_x = LINE_AT(state, state->paint.ring[now.left]);
-        if (*left_x != y)
+        sides[0] = LINE_AT(state, state->paint.ring[now.left]);
+        if (*sides[0] != y)
           return;
-        left_x += 4;
+        sides[0] += 4;
       }
-      while ((x2 = *right_x++) < 0)
+      while ((x2 = *sides[1]++) < 0)
       {
         if (now.right == state->paint.ring_start)
           now.right = state->paint.ring_end;
         if (--now.right == now.left)
           goto part_done;
-        right_x = LINE_AT(state, state->paint.ring[now.right]);
-        if (*right_x != y)
+        sides[1] = LINE_AT(state, state->paint.ring[now.right]);
+        if (*sides[1] != y)
           return;
-        right_x += 4;
+        sides[1] += 4;
       }
       if (x2 > x1)
-        span(state, row, x1, x2);
+        fill_span(row, x1, x2, state->paint.colour);
     }
     if (y > 0)
       continue;
@@ -427,8 +412,8 @@ static void fill_ring(scrstate_t *state, int first_flag)
     y         = state->paint.waiting[depth].y;
     now.left  = state->paint.waiting[depth].left;
     now.right = state->paint.waiting[depth].right;
-    right_x   = state->paint.waiting[depth].right_x;
-    left_x    = LINE_AT(state, state->paint.ring[now.left]) + 4;
+    sides[1]  = state->paint.waiting[depth].right_x;
+    sides[0]  = LINE_AT(state, state->paint.ring[now.left]) + 4;
     split     = next_bottom(state, now.left, now.right);
   }
 }
@@ -470,7 +455,7 @@ static int around(int x, int y)
  */
 static int add_side(scrstate_t *state, int x, int from, int to, int at_start)
 {
-  s16 *p; /* place in the line buffer */
+  int *p; /* place in the line buffer */
   int  n; /* length of the line, then rows left */
 
   if (state->line_end > LINE_WORDS || (unsigned)from > VIEW_HEIGHT ||
@@ -750,7 +735,7 @@ static void fill_road(
  *
  * \return                X, or NO_MORE after the end.
  */
-static int next_x(const s16 **p, int last, int *is_last)
+static int next_x(const int **p, int last, int *is_last)
 {
   int x; /* place from the list */
 
@@ -776,15 +761,18 @@ static int next_x(const s16 **p, int last, int *is_last)
  */
 static void draw_edge(scrstate_t *state, u32 line, int colour)
 {
-  const s16 *p;       /* next x in the list */
+  const int *p;       /* next x in the list */
   int        y;       /* row */
   int        x;       /* pixel */
   int        last;    /* x of the end of the line */
   int        step;    /* direction across the row */
   int        limit;   /* edge of the view */
   u32       *row;     /* start of the row */
+  int        done;    /* rows drawn so far */
   int        is_last; /* whether the end of the line has been used */
   int        next;    /* last pixel of this row */
+  int        is_out;  /* whether the line leaves the view in this row */
+  int        end;     /* last pixel in the view */
 
   if (line == NO_LINE)
     return;
@@ -809,24 +797,35 @@ static void draw_edge(scrstate_t *state, u32 line, int colour)
   if (y < 0 || y >= VIEW_HEIGHT)
     return;
   set_colour(state, colour);
-  row     = state->paint.view + y * ROW_WORDS;
-  is_last = 0;
-  next    = next_x(&p, last, &is_last);
-  for (;;)
+  row   = state->paint.view + y * ROW_WORDS;
+  x    -= step;
+  done  = draw_steps(row, p, &x, y + 1, state->paint.colour);
+
+  /* The end of the line, or where it meets the edge of the view. */
+  p       += done;
+  row     -= done * ROW_WORDS;
+  is_last  = 0;
+  for (y -= done; y >= 0; y--, row -= ROW_WORDS)
   {
-    row[x >> 3] ^= (row[x >> 3] ^ state->paint.colour) & 15u << (x & 7) * 4;
-    if (x == next)
-    { /* the last pixel of this row */
-      next = next_x(&p, last, &is_last);
-      if (next == NO_MORE || --y < 0)
-        return;
-      row -= ROW_WORDS;
-      if (x == next)
-        continue;
-    }
-    x += step;
-    if (x < 0 || x >= VIEW_WIDTH)
+    next = next_x(&p, last, &is_last);
+    if (next == NO_MORE)
       return;
+    if (x != next)
+    {
+      x += step;
+      if (x < 0 || x >= VIEW_WIDTH)
+        return;
+    }
+    /* If the next place is not ahead, the line runs to the edge. */
+    is_out = step > 0 ? next < x || next >= VIEW_WIDTH : next > x || next < 0;
+    end    = !is_out ? next : step > 0 ? VIEW_WIDTH - 1 : 0;
+    if (step > 0)
+      fill_span(row, x, end + 1, state->paint.colour);
+    else
+      fill_span(row, end, x + 1, state->paint.colour);
+    if (is_out)
+      return;
+    x = next;
   }
 }
 
@@ -1067,7 +1066,7 @@ static void near_road(scrstate_t *state, int lowest)
 static void horizon(scrstate_t *state)
 {
   int        i;        /* point */
-  const s16 *line;     /* horizon */
+  const int *line;     /* horizon */
   int        is_right; /* whether the ground is to the right of the horizon */
   int        y;        /* row, counted from 1 */
   u32       *row;      /* start of the row */
@@ -1093,9 +1092,9 @@ static void horizon(scrstate_t *state)
   for (line += 4; y > 0 && *line >= 0; line++, y--, row -= ROW_WORDS)
   {
     if (is_right)
-      span(state, row, *line, VIEW_WIDTH);
+      fill_span(row, *line, VIEW_WIDTH, state->paint.colour);
     else
-      span(state, row, 0, *line);
+      fill_span(row, 0, *line, state->paint.colour);
   }
 }
 

@@ -21,6 +21,7 @@
  * means no point. VIEW_X and VIEW_Y hold the places in the view.
  */
 
+#include "StuntCarRacer/Engine/Fast.h"
 #include "StuntCarRacer/Engine/Maths.h"
 #include "StuntCarRacer/Engine/Opponent.h"
 #include "StuntCarRacer/Engine/Position.h"
@@ -283,9 +284,9 @@ static int clip_x(int *x, int across, int down, int y)
  * \return             Flags of the line, in the top byte.
  */
 static u32 outside_line(
-    scrstate_t *state, s16 *line, int outcode, int x1, int y1, int x2, int y2)
+    scrstate_t *state, int *line, int outcode, int x1, int y1, int x2, int y2)
 {
-  s16 *p; /* next word of the line */
+  int *p; /* next word of the line */
   int  x; /* edge of the view */
   int  n; /* rows left */
 
@@ -329,8 +330,8 @@ static u32 outside_line(
 u32 draw_line(scrstate_t *state, int from, int to, int whole_height)
 {
   u32  result; /* place of the line and its flags */
-  s16 *line;   /* start of the line */
-  s16 *p;      /* next word of the line */
+  int *line;   /* start of the line */
+  int *p;      /* next word of the line */
   int  x1;     /* x of the lower end */
   int  y1;     /* y of the lower end */
   int  x2;     /* x of the upper end */
@@ -344,7 +345,6 @@ u32 draw_line(scrstate_t *state, int from, int to, int whole_height)
   int  down;   /* rows left to go */
   int  across; /* columns to go */
   int  step;   /* direction across */
-  int  error;  /* error of the line, for the next step */
 
   if (state->line_end >= LINE_WORDS && !whole_height)
     return NO_LINE;
@@ -414,31 +414,9 @@ u32 draw_line(scrstate_t *state, int from, int to, int whole_height)
   step   = across < 0 ? -1 : 1;
   across = absolute(across);
   if (across >= down)
-  {
-    for (error = -1 - (across >> 1); x1 != x2;)
-    {
-      x1    += step;
-      error += down;
-      if (error >= 0)
-      {
-        error -= across;
-        *p++   = x1;
-      }
-    }
-  }
+    p = line_across(p, x1, step, across, down);
   else
-  {
-    for (error = -1 - (down >> 1); y1 != y2; y1--)
-    {
-      *p++   = x1;
-      error += across;
-      if (error >= 0)
-      {
-        error -= down;
-        x1    += step;
-      }
-    }
-  }
+    p = line_down(p, x1, step, across, down);
   for (; tail > 0; tail--)
     *p++ = tail_x;
   *p++            = LINE_END;

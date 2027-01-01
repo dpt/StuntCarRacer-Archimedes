@@ -25,6 +25,8 @@ set(ENGINE_SOURCE_FILES
         libraries/StuntCarRacer/Engine/Cockpit.h
         libraries/StuntCarRacer/Engine/Create.c
         libraries/StuntCarRacer/Engine/Display.h
+        libraries/StuntCarRacer/Engine/Fast.c
+        libraries/StuntCarRacer/Engine/Fast.h
         libraries/StuntCarRacer/Engine/Game.c
         libraries/StuntCarRacer/Engine/Input.c
         libraries/StuntCarRacer/Engine/Input.h

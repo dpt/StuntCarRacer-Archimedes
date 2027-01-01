@@ -33,62 +33,17 @@ typedef struct
 extern char  __bss_end[];
 extern char *memory_end; /* crt0.s sets this */
 
-/* ponytail: one bit per step, unroll in assembler if profiling shows it */
-static uint divide(uint n, uint d, uint *rem)
-{
-  uint q;
-  uint bit;
-
-  q = 0;
-  if (d != 0)
-  {
-    bit = 1;
-    while (d < n && !(d & 0x80000000u))
-    {
-      d   <<= 1;
-      bit <<= 1;
-    }
-    while (bit)
-    {
-      if (n >= d)
-      {
-        n -= d;
-        q |= bit;
-      }
-      d   >>= 1;
-      bit >>= 1;
-    }
-  }
-  *rem = n;
-  return q;
-}
-
-uint __aeabi_uidiv(uint n, uint d)
-{
-  uint rem;
-
-  return divide(n, d, &rem);
-}
+extern uint __aeabi_uidiv(uint n, uint d); /* Fast.s */
 
 int __aeabi_idiv(int n, int d)
 {
-  uint rem;
   uint q;
 
-  q = divide(n < 0 ? -(uint)n : (uint)n, d < 0 ? -(uint)d : (uint)d, &rem);
+  q = __aeabi_uidiv(n < 0 ? -(uint)n : (uint)n, d < 0 ? -(uint)d : (uint)d);
   return (n ^ d) < 0 ? -(int)q : (int)q;
 }
 
-/* These return the remainder in r1 as well, hence the 64-bit results. */
-unsigned long long __aeabi_uidivmod(uint n, uint d)
-{
-  uint rem;
-  uint q;
-
-  q = divide(n, d, &rem);
-  return ((unsigned long long)rem << 32) | q;
-}
-
+/* This returns the remainder in r1 as well, hence the 64-bit result. */
 unsigned long long __aeabi_idivmod(int n, int d)
 {
   int q;

@@ -546,7 +546,7 @@ static void compare_far_points(void)
 static void compare_lines(void)
 {
   const u8  *q, *p;
-  const s16 *line;
+  const int *line;
   u32        want, got;
   int        count, i, k, n, is_far;
 
