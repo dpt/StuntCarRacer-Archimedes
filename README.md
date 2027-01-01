@@ -15,14 +15,19 @@ A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, 
 
 ## The code
 
-`src/` is the game, without any part of a machine. `game_state` in `src/state.h` holds everything that belongs to one game, and each routine takes a pointer to it, so several games can run in one program. They share the original's data and the tables made from it, which do not change. A host calls `maths_init()` and `load_graphics()` once, then `init_game()` for each game, and supplies the routines in `src/display.h` and `play_sample()`.
+`libraries/StuntCarRacer/Engine/` is the game, without any part of a machine. `include/StuntCarRacer/StuntCarRacer.h` is what a host uses. `apps/` holds the hosts and `Tests/` the comparisons with the original.
+
+`scrstate_t`, in `State.h`, holds everything that belongs to one game, and each routine takes a pointer to it, so several games can run in one program. They share the original's data and the tables made from it, which do not change. A host calls `scr_create()` for each game and supplies `scr_play_sample()`.
+
+The code follows the standards of the sibling ChaseHQ C port. Where a routine is a translation, the title of its comment starts with the original's name for it. `cmake --build build/cmake --target format` lays the code out with clang-format and checks the comments against the routines. `State.h` is laid out by hand.
 
 ## Playing on the Mac
 
-`sdl/main.c` is a small host that needs SDL3 and `data/game.decrypted`. It has no menus and no sound.
+`apps/sdl3/Main.c` is a small host that needs SDL3 and `data/game.decrypted`. It has no menus and no sound.
 
-    make build/stuntcar
-    build/stuntcar [practice] [super]
+    cmake -S . -B build/cmake
+    cmake --build build/cmake
+    build/cmake/StuntCarRacer [practice] [super]
 
 `practice` removes the opponent and `super` chooses the super league. Before a race, up and down choose the track, left and right turn it and space starts. In a race the arrow keys drive, space is boost and P pauses. Escape goes back.
 
@@ -39,19 +44,19 @@ Then:
     build/dis data/StuntCarRacer.slave > build/dis.txt
     git -C ../stuntcarracer show aac267a:StuntCarRacer.s > build/StuntCarRacer-1.1.s
     python3 ref/symbols.py build/StuntCarRacer-1.1.s build/dis.txt > build/symbols.txt
-    test/run.sh
+    Tests/run.sh
 
 `symbols.py` matches every source instruction with the slave, so it also proves that the two agree. Commit `aac267a` is version 1.1; later source adds Enhanced Graphics.
 
-`test/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. `test/races.c` runs the C version beside the original in nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables, and every pixel of the view and of the car in front of it. `test/one.sh STEPS FILE...` is a quicker version for some of the files.
+`Tests/run.sh` also needs the recorded races: `ref/scenarios.py` writes the scripts to `build/scripts`, and `build/ref` saves each run in `build/runs/NAME`. `Tests/Races.c` runs the C version beside the original in nine races, then from 160,000 randomly changed states, and compares all of the game's memory, apart from a short list of scratch variables, and every pixel of the view and of the car in front of it. `Tests/one.sh STEPS FILE...` is a quicker version for some of the files.
 
 `build/ref` plays a script of joystick and key presses and saves screenshots or memory. `ref/scenarios.py` writes ten such scripts. `ref/layout.txt` lists every data block and how the program used it in those runs; "unused" means only that these runs did not reach it.
 
 ## Building
 
-`tools/build-toolchain.sh WORKDIR` builds an ARMv2 GCC into `~/src/armv2-gcc`. Then run `make`.
+`tools/build-toolchain.sh WORKDIR` builds an ARMv2 GCC into `~/src/armv2-gcc`. Then run `make`, which builds the spike below.
 
-We use GCC 8.5 because later releases dropped ARMv2. The program links no C library: `riscos/` holds the start-up code, SWI calls and division.
+We use GCC 8.5 because later releases dropped ARMv2. The program links no C library: `apps/riscos/` holds the start-up code, SWI calls and division.
 
 ## The spike
 

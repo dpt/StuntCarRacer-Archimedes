@@ -1,0 +1,438 @@
+/**
+ * Picture.c
+ *
+ * This file is part of "Stunt Car Racer in C".
+ *
+ * This project recreates the Commodore Amiga version of the racing game
+ * "Stunt Car Racer" in portable C code. It is free software provided without
+ * warranty in the interests of education and software preservation.
+ *
+ * The original game and design is copyright (c) 1989 Geoff Crammond.
+ * The recreated version is copyright (c) 2026-2027 David Thomas.
+ */
+
+/* Notes
+ *
+ * Pictures of 320 x 200 pixels, the graphics cut from them and text.
+ *
+ * The images and the graphics are unpacked once, from the Amiga's bit planes
+ * to packed pixels, and every game shares them. Colour 1 is transparent in a
+ * graphic. Pixels are exclusive-ored with CLEAR on the way to the screen, so
+ * that 0 stands for a transparent pixel.
+ */
+
+#include "StuntCarRacer/Engine/Picture.h"
+#include "StuntCarRacer/Engine/Scene.h"
+#include "StuntCarRacer/Engine/State.h"
+
+/* ----------------------------------------------------------------------- */
+
+#define SHEET_IMAGE 0x5beb6 /* 16 pixels at a time, a word from each plane */
+#define PARAMETERS  0x5ba6c /* graphicsRenderingParameters */
+#define FONT        0x11782 /* primaryFontBitmapData, from the space */
+
+#define CHARACTERS 96
+
+#define GRAPHICS            0x34
+#define FIRST_OF_BACKGROUND 0x0a /* these five come from the background */
+#define LAST_OF_BACKGROUND  0x0e
+#define SPRITE_ROWS         15
+
+#define ALL(colour) ((colour) * 0x11111111u)
+#define CLEAR       ALL(1) /* colour 1 is transparent in a graphic */
+
+/**
+ * A graphic, cut from a picture.
+ */
+typedef struct graphic
+{
+  const u32 *from;  /* top left, in the picture */
+  int        words; /* width */
+  int        rows;  /* height */
+  int        x;     /* its own place on the screen */
+  int        y;
+} graphic_t;
+
+static graphic_t graphics[GRAPHICS];
+static u32       sheet[PICTURE_HEIGHT * ROW_WORDS];
+static u32       background[PICTURE_HEIGHT * ROW_WORDS];
+static u32       spread[256]; /* a bit for each pixel, to 0 or 1 in each */
+static u8        font[CHARACTERS][8];
+
+/**
+ * Make the table which spreads bits into pixels
+ *
+ * Each entry has the eight bits of its index as the lowest bits of eight
+ * pixels, the highest bit leftmost.
+ */
+static void make_spread(void)
+{
+  int i; /* byte to spread */
+  int k; /* bit, from the left */
+
+  for (i = 0; i < 256; i++)
+    for (k = 0; k < 8; k++)
+      if (i & 0x80 >> k)
+        spread[i] |= 1u << k * 4;
+}
+
+/**
+ * decompressRLEImage: Unpack an image
+ *
+ * Each row has 40 bytes for each of the four planes, packed on their own. A
+ * count below $80 comes before that many bytes and one more. A count above $80
+ * comes before a byte to repeat.
+ *
+ * \param[in]  data    Packed image.
+ * \param[out] picture Picture to fill.
+ */
+void unpack_image(const u8 *data, u32 *picture)
+{
+  int y;     /* row */
+  int x;     /* word in the row */
+  int plane; /* bit plane */
+  int count; /* bytes to write, less one */
+  int step;  /* 1 for a run of bytes, or 0 to repeat one */
+
+  for (y = 0; y < PICTURE_HEIGHT; y++, picture += ROW_WORDS)
+  {
+    for (x = 0; x < ROW_WORDS; x++)
+      picture[x] = 0;
+    for (plane = 0; plane < 4; plane++)
+    {
+      for (x = 0; x < ROW_WORDS;)
+      {
+        count = *data++;
+        if (count == 0x80)
+          continue;
+        step = count < 0x80; /* or the same byte again */
+        if (!step)
+          count = 0x100 - count;
+        for (; count >= 0; count--, data += step)
+          if (x < ROW_WORDS)
+            picture[x++] |= spread[*data] << plane;
+        if (!step)
+          data++;
+      }
+    }
+  }
+}
+
+/**
+ * Read a big-endian word
+ *
+ * The original data has the byte order of the 68000.
+ *
+ * \param[in] p Word to read.
+ *
+ * \return      Word, 0 to $FFFF.
+ */
+static int word_of(const u8 *p)
+{
+  return p[0] << 8 | p[1];
+}
+
+/**
+ * Load the font
+ *
+ * Copies the characters, with the three that the original also changes when it
+ * starts.
+ */
+static void load_font(void)
+{
+  static const u8 dot[8] = {0, 0, 0, 0, 0, 0, 0x10, 0};
+  int             i; /* byte of the font */
+
+  for (i = 0; i < CHARACTERS * 8; i++)
+    font[i / 8][i % 8] = game_data[FONT + i];
+  for (i = 0; i < 8; i++)
+  {
+    font['.' - ' '][i] = dot[i];
+    font['_' - ' '][i] = i == 6 ? 0x7e : 0;
+  }
+  font['-' - ' '][3] = 0x7e;
+}
+
+/**
+ * Load the graphics
+ *
+ * Unpacks the sheet of graphics and the race's background, then finds each
+ * graphic in them. Call this once, before the rest.
+ */
+void load_graphics(void)
+{
+  const u8  *p;     /* next word of the sheet, then of the parameters */
+  int        i;     /* word of the sheet, then graphic */
+  int        plane; /* bit plane */
+  graphic_t *it;    /* graphic to set up */
+
+  if (!spread[1])
+    make_spread();
+  p = game_data + SHEET_IMAGE;
+  for (i = 0; i < PICTURE_HEIGHT * ROW_WORDS; i += 2)
+  {
+    sheet[i] = sheet[i + 1] = 0;
+    for (plane = 0; plane < 4; plane++, p += 2)
+    {
+      sheet[i]     |= spread[p[0]] << plane;
+      sheet[i + 1] |= spread[p[1]] << plane;
+    }
+  }
+  unpack_image(game_data + BACKGROUND_IMAGE, background);
+  load_font();
+  p = game_data + PARAMETERS;
+  for (i = 0; i < GRAPHICS; i++, p += 16)
+  {
+    it        = &graphics[i];
+    it->from  = i >= FIRST_OF_BACKGROUND && i <= LAST_OF_BACKGROUND ? background
+                                                                    : sheet;
+    it->from += word_of(p + 2) * ROW_WORDS + word_of(p) * 2;
+    it->words = (word_of(p + 4) + 1) * 2;
+    it->rows  = word_of(p + 6) + 1;
+    it->x     = word_of(p + 8) * 16;
+    it->y     = word_of(p + 10);
+  }
+}
+
+/**
+ * Find the height of a graphic
+ *
+ * The height is that in the original's parameters.
+ *
+ * \param[in] number Graphic.
+ *
+ * \return           Height in rows.
+ */
+int graphic_rows(int number)
+{
+  return graphics[number].rows;
+}
+
+/**
+ * Draw eight pixels over others
+ *
+ * Makes a mask of the pixels which are not 0, then replaces those.
+ *
+ * \param[in,out] to     Word of the screen.
+ * \param[in]     pixels Pixels, exclusive-ored with CLEAR.
+ */
+static inline void overlay(u32 *to, u32 pixels)
+{
+  u32 mask; /* all the bits of each solid pixel */
+
+  if (pixels == 0)
+    return;
+  mask  = pixels | pixels >> 2;
+  mask  = (mask | mask >> 1) & ALL(1);
+  mask  = (mask << 4) - mask;
+  *to  ^= (*to ^ pixels ^ CLEAR) & mask;
+}
+
+/**
+ * Draw a graphic in the changing part of the screen
+ *
+ * Draws the top rows of a graphic at any place, but only inside the view and
+ * the two pieces below its ends where the wheels are.
+ *
+ * ponytail: one loop serves any x. Split off the aligned graphics if it is
+ * slow.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     number Graphic.
+ * \param[in]     x      Horizontal place on the screen.
+ * \param[in]     y      Vertical place on the screen.
+ * \param[in]     rows   Rows to draw.
+ */
+void draw_graphic(u32 *screen, int number, int x, int y, int rows)
+{
+  const graphic_t *it;     /* graphic */
+  const u32       *from;   /* row of the graphic */
+  int              words;  /* words in a row of the graphic */
+  int              shift;  /* bits to shift the pixels to the right */
+  u32             *to;     /* row of the screen */
+  u32              carry;  /* pixels shifted out of the last word */
+  int              column; /* word across the view */
+  int              i;      /* word in the row */
+  u32              pixels; /* next eight pixels */
+
+  it    = &graphics[number];
+  from  = it->from;
+  words = it->words;
+  shift = (x & 7) * 4;
+  to    = screen + y * ROW_WORDS + (x >> 3);
+  for (; rows > 0; rows--, y++, from += ROW_WORDS, to += ROW_WORDS)
+  {
+    carry  = 0;
+    column = (x >> 3) - VIEW_X / 8;
+    for (i = 0; i <= words; i++, column++)
+    {
+      pixels = i < words ? from[i] ^ CLEAR : 0;
+      if ((unsigned)column < VIEW_WIDTH / 8 &&
+          (y < VIEW_Y + VIEW_HEIGHT || (unsigned)(column - WHEEL_WIDTH / 8) >=
+                                           (VIEW_WIDTH - 2 * WHEEL_WIDTH) / 8))
+        overlay(to + i, pixels << shift | carry);
+      carry = pixels >> 1 >> (31 - shift);
+    }
+  }
+}
+
+/**
+ * Draw a graphic at its own place
+ *
+ * The place comes from the original's parameters. Draws only in the changing
+ * part of the screen.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     number Graphic.
+ */
+void draw_placed(u32 *screen, int number)
+{
+  draw_graphic(screen,
+               number,
+               graphics[number].x,
+               graphics[number].y,
+               graphics[number].rows);
+}
+
+/**
+ * Draw a graphic anywhere on the screen
+ *
+ * Draws all of a graphic, without limits, at a place which is a multiple of
+ * eight pixels across.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     number Graphic.
+ * \param[in]     x      Horizontal place, a multiple of 8.
+ * \param[in]     y      Vertical place on the screen.
+ */
+void draw_fixed(u32 *screen, int number, int x, int y)
+{
+  const u32 *from; /* row of the graphic */
+  u32       *to;   /* row of the screen */
+  int        row;  /* row */
+  int        i;    /* word in the row */
+
+  from = graphics[number].from;
+  to   = screen + y * ROW_WORDS + (x >> 3);
+  for (row = 0; row < graphics[number].rows;
+       row++, from += ROW_WORDS, to += ROW_WORDS)
+    for (i = 0; i < graphics[number].words; i++)
+      overlay(to + i, from[i] ^ CLEAR);
+}
+
+/**
+ * Draw the background of the race
+ *
+ * Replaces the whole of the screen.
+ *
+ * \param[out] screen Screen to fill.
+ */
+void draw_background(u32 *screen)
+{
+  int i; /* word of the screen */
+
+  for (i = 0; i < PICTURE_HEIGHT * ROW_WORDS; i++)
+    screen[i] = background[i];
+}
+
+/**
+ * Fill a box
+ *
+ * Works down one column of words at a time, with a mask for the ends.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     x      Left of the box.
+ * \param[in]     y      Top of the box.
+ * \param[in]     width  Width in pixels.
+ * \param[in]     height Height in pixels.
+ * \param[in]     colour Colour, 0 to 15.
+ */
+void fill_box(u32 *screen, int x, int y, int width, int height, int colour)
+{
+  int  end;  /* right of the box */
+  u32  mask; /* pixels to change in this column */
+  int  i;    /* pixels past the right of the box */
+  u32 *to;   /* word of the screen */
+  int  row;  /* row of the box */
+
+  end = x + width;
+  for (; x < end; x = (x | 7) + 1)
+  {
+    mask = ~0u << (x & 7) * 4;
+    i    = (x | 7) + 1 - end;
+    if (i > 0)
+      mask &= ~0u >> i * 4;
+    to = screen + y * ROW_WORDS + (x >> 3);
+    for (row = 0; row < height; row++, to += ROW_WORDS)
+      *to ^= (*to ^ ALL(colour)) & mask;
+  }
+}
+
+/**
+ * Draw a sprite of a wheel
+ *
+ * A sprite has two bits for each pixel: plane 0 inverted, then plane 2. Draws
+ * it in the nearest of the race's colours. Its colours 1 to 3 are the same as
+ * three of those.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     number Graphic.
+ * \param[in]     y      Vertical place on the screen.
+ */
+void draw_sprite(u32 *screen, int number, int y)
+{
+  static const u8 colours[] = {1, 0, 15, 12};
+  const u32      *from;   /* row of the graphic */
+  u32            *to;     /* row of the screen */
+  int             row;    /* row */
+  int             i;      /* word in the row */
+  u32             pixels; /* pixels of the graphic */
+  u32             out;    /* the same pixels in the race's colours */
+  int             k;      /* bits to the pixel */
+
+  from = graphics[number].from;
+  to   = screen + y * ROW_WORDS + (graphics[number].x >> 3);
+  for (row = 0; row < SPRITE_ROWS; row++, from += ROW_WORDS, to += ROW_WORDS)
+    for (i = 0; i < 2; i++)
+    {
+      pixels = from[i];
+      out    = 0;
+      for (k = 0; k < 32; k += 4)
+        out |= (u32)colours[(~pixels >> k & 1) | (pixels >> k & 4) >> 1] << k;
+      overlay(to + i, out ^ CLEAR);
+    }
+}
+
+/**
+ * Draw a character
+ *
+ * Leaves what is behind the character.
+ *
+ * \param[in,out] screen Screen to draw in.
+ * \param[in]     x      Horizontal place on the screen.
+ * \param[in]     y      Vertical place on the screen.
+ * \param[in]     c      Character.
+ * \param[in]     colour Colour, 0 to 15.
+ */
+void draw_character(u32 *screen, int x, int y, int c, int colour)
+{
+  const u8 *from;  /* row of the character */
+  u32      *to;    /* row of the screen */
+  int       shift; /* bits to shift the pixels to the right */
+  int       row;   /* row */
+  u32       bits;  /* lowest bit of each pixel to change */
+  u32       mask;  /* all the bits of those pixels */
+
+  from  = font[c - ' '];
+  to    = screen + y * ROW_WORDS + (x >> 3);
+  shift = (x & 7) * 4;
+  for (row = 0; row < 8; row++, to += ROW_WORDS)
+  {
+    bits   = spread[*from++];
+    mask   = (bits << 4) - bits;
+    to[0] ^= (to[0] ^ ALL(colour)) & mask << shift;
+    mask   = mask >> 1 >> (31 - shift);
+    if (mask)
+      to[1] ^= (to[1] ^ ALL(colour)) & mask;
+  }
+}
