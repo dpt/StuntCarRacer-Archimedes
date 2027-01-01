@@ -13,6 +13,8 @@ The whole game works, with sound, menus and the league, on an emulated 8 MHz ARM
     mkdir -p data
     python3 tools/extract.py DISK.adf data/game.decrypted
 
+A file made with version 1.0 still works, but has no title picture. Make it again to add the picture.
+
 The data is copyright, so do not give it to others, nor an application that contains it.
 
 ## Playing on the Archimedes
@@ -22,7 +24,7 @@ Build the ARMv2 compiler once, on a Mac, then the application:
     tools/build-toolchain.sh WORKDIR
     make
 
-Copy `build/!StuntCar` to the Archimedes, keeping the file types, and run it. It needs 672K of memory, and 80K of screen memory, which it claims for itself if it can.
+Copy `build/!StuntCar` to the Archimedes, keeping the file types, and run it. It needs 688K of memory, and 80K of screen memory, which it claims for itself if it can.
 
 `make package` builds `build/StuntCar.zip`, which has no game data, to give to others. Its [ReadMe](apps/riscos/ReadMe) says how to add the data.
 
@@ -40,6 +42,7 @@ Saved leagues and the track records are in `~/Library/Application Support/StuntC
 
 | Where | Key | Action |
 |---|---|---|
+| Title | any key | go on |
 | Menus | up, down or a digit | choose a line |
 | | Space or Return | accept it |
 | | Shift and Escape | leave the program (Archimedes) |

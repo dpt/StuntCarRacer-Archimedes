@@ -25,6 +25,10 @@
 /* The original program's data, which the host loads. */
 #define SCR_DATA_SIZE 408540
 
+/* The title can follow it: a palette, then a picture. */
+#define SCR_TITLE_SIZE (32 + SCR_WIDTH * SCR_HEIGHT / 2)
+#define SCR_FULL_SIZE  (SCR_DATA_SIZE + SCR_TITLE_SIZE)
+
 /* A picture has 40 words a row, each of eight 4-bit pixels, the leftmost in
  * the lowest bits. */
 #define SCR_WIDTH     320
@@ -35,6 +39,7 @@
  * bits for each gun. */
 #define SCR_RACE_PALETTE    0x11a84
 #define SCR_PREVIEW_PALETTE 0x1d274
+#define SCR_TITLE_PALETTE   SCR_DATA_SIZE
 
 #define SCR_TRACKS    8
 #define SCR_OPPONENTS 11
@@ -93,6 +98,13 @@ SCR_API scrstate_t *scr_create(const u8 *data,
 SCR_API void scr_destroy(scrstate_t *state);
 
 /* ----------------------------------------------------------------------- */
+
+/**
+ * Draw the title. Call this only if it is there, after scr_create().
+ *
+ * \param[out] screen Picture to draw in.
+ */
+SCR_API void scr_draw_title(u32 *screen);
 
 /* A host runs the whole game like this:
  *

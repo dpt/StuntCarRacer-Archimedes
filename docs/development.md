@@ -29,7 +29,7 @@ That makes a draft release with `StuntCar.zip`. Try the package, then publish th
 
 ## Tools
 
-- `tools/extract.py`: decrypts the game program from a disk image. `--trim` makes the Archimedes data file and `--selftest` checks the script.
+- `tools/extract.py`: decrypts the game program and the title picture from a disk image. `--trim` makes the Archimedes data file and `--selftest` checks the script.
 - `tools/icon.py`: makes the application's icons from the drawings inside it.
 - `tools/package.py`: makes the zip file, with RISC OS file types.
 - `tools/arculator-script.patch`: adds scripted key presses to Arculator. It applies on top of StuntRacer2000's `arculator-dump.patch`.

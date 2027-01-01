@@ -594,6 +594,21 @@ static int menu_event(void)
 }
 
 /**
+ * Show the title until a key is pressed
+ *
+ * Call this only if the data has one.
+ */
+static void title(const scrstate_t *state)
+{
+  u32 *screen; /* picture to draw in */
+
+  screen = pictures[scr_shown_screen(state)];
+  scr_draw_title(screen);
+  change(screen, SCR_TITLE_PALETTE);
+  wait_for_key();
+}
+
+/**
  * Do what the menus ask, until the player closes the window
  *
  * Does not return.
@@ -655,7 +670,7 @@ int main(int argc, char **argv)
   if (!SDL_Init(SDL_INIT_VIDEO))
     fail("Cannot start SDL");
   data = SDL_LoadFile(DATA_FILE, &size);
-  if (!data || size != SCR_DATA_SIZE)
+  if (!data || (size != SCR_DATA_SIZE && size != SCR_FULL_SIZE))
     fail("Cannot read " DATA_FILE ". Run this from the project's folder; "
          "README.md says how to make the file.");
   state = scr_create(data, SDL_rand_bits(), pictures[0], pictures[1]);
@@ -692,6 +707,8 @@ int main(int argc, char **argv)
     SDL_ResumeAudioStreamDevice(stream);
   else
     SDL_Log("No sound: %s", SDL_GetError());
+  if (size == SCR_FULL_SIZE)
+    title(state);
   run(state);
   return 0;
 }

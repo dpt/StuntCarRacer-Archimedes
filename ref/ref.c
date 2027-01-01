@@ -478,7 +478,8 @@ static void start(const char *slave_path, const char *game_path)
 
     slave = load(slave_path, &size);
     game = load(game_path, &game_size);
-    if (game_size != GAME_SIZE) die("game data has the wrong size");
+    if (game_size < GAME_SIZE) /* the title can follow */
+        die("game data has the wrong size");
     load_program(slave, size);
     game_base = hunk_base[1] + 4;
     memcpy(mem + game_base, game, GAME_SIZE);

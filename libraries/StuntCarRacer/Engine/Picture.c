@@ -183,6 +183,19 @@ void draw_image(u32 *screen, int x, int y, const u8 *data, int groups, int rows)
 }
 
 /**
+ * Draw the title
+ *
+ * The original's loader shows this picture while it loads the game.
+ *
+ * \param[out] screen Screen to fill.
+ */
+void scr_draw_title(u32 *screen)
+{
+  draw_image(
+      screen, 0, 0, game_data + SCR_TITLE_PALETTE + 32, 20, PICTURE_HEIGHT);
+}
+
+/**
  * Colour what is round a shape
  *
  * The pixels inside the shape stay as they are.
