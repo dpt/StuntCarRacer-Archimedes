@@ -2,24 +2,24 @@
 
 ![The view from the driver's seat: the other car climbs a ramp ahead](docs/race.png)
 
-A port of the Amiga game (Geoff Crammond / MicroStyle, 1989) to the Archimedes, in portable C with ARM assembler for the inner loops. It is translated from the [disassembly of the original](https://github.com/Vesuri/stuntcarracer) and checked against it, picture by picture. A small SDL3 host plays the same game on a Mac.
+A port of the Amiga game Stunt Car Racer (Geoff Crammond / MicroStyle, 1989) to the Archimedes, in portable C with ARM assembler for the critical inner loops. It is translated from [this disassembly and adaptation of the original](https://github.com/Vesuri/stuntcarracer) and checked against it, picture by picture. A small SDL host plays the same game anywhere SDL3 runs.
 
-The whole game works, with sound, menus and the league, on an emulated 8 MHz ARM2 with RISC OS 3.1 and 2 MB. It draws about 23 pictures a second there, and up to 50 on an ARM3. It has not run on real hardware. The link to another computer is left out. See [docs/status.md](docs/status.md).
+The whole game works, with sound, menus and the league, on an emulated 8 MHz ARM2 with RISC OS 3.1 and 1 MB. It draws about 23 pictures a second there, and up to 50 on an ARM3. I have not yet run it on real hardware. The link to another computer is left out. See [docs/status.md](docs/status.md).
 
 ## The game's data
 
-**No game data is included.** You need your own image of the PAL disk, and Python 3:
+**No game data is included.** You need your own image of the PAL edition disk, and Python 3. Extract it like so:
 
     mkdir -p data
     python3 tools/extract.py DISK.adf data/game.decrypted
 
-A file made with version 1.0 still works, but has no title picture. Make it again to add the picture.
+(A file made with version 1.0 of this project still works, but has no title picture. Run it again to extract the title picture.) 
 
-The data is copyright, so do not give it to others, nor an application that contains it.
+The extracted data is copyright, so do not give it to others, nor an application that contains it.
 
 ## Playing on the Archimedes
 
-Build the ARMv2 compiler once, on a Mac, then the application:
+Note: We build our own GCC here. Build the ARMv2 compiler once, on desktop, then the application:
 
     tools/build-toolchain.sh WORKDIR
     make
@@ -28,7 +28,7 @@ Copy `build/!StuntCar` to the Archimedes, keeping the file types, and run it. It
 
 `make package` builds `build/StuntCar.zip`, which has no game data, to give to others. Its [ReadMe](apps/riscos/ReadMe) says how to add the data.
 
-## Playing on the Mac
+## Playing via SDL3 (e.g. Linux/macOS)
 
 With CMake and SDL3 installed:
 
@@ -53,9 +53,9 @@ Saved leagues and the track records are in `~/Library/Application Support/StuntC
 | | P | pause |
 | | Escape | give up, which loses a league race |
 
-A joystick does as well as the cursor keys, with its button for Space. On the Mac a gamepad works too. In a race its right trigger accelerates, the left one brakes or reverses, the left stick or direction pad steers and the four main buttons boost. In the menus the stick or direction pad chooses and a main button accepts. You still need the keyboard to type names, pause and give up. On the Archimedes the joystick's driver must provide `Joystick_Read`, and this is not tested.
+A joystick does as well as the cursor keys, with its button for Space. On SDL3 builds a gamepad works too. In a race its right trigger accelerates, the left one brakes or reverses, the left stick or direction pad steers and the four main buttons boost. In the menus the stick or direction pad chooses and a main button accepts. You still need the keyboard to type names, pause and give up. On the Archimedes the joystick's driver must provide `Joystick_Read`, and this is not tested.
 
-On the Mac, close the window to leave.
+On SDL3 builds, close the window to leave.
 
 ## Documentation
 
